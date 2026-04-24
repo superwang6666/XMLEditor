@@ -1,0 +1,29 @@
+using GameDataEditor.Core.Models;
+using GameDataEditor.Core.Services;
+
+namespace GameDataEditor.Tests;
+
+public class TaskQueueTests
+{
+    [Fact]
+    public void Executes_add_task()
+    {
+        var template = new TaskTemplate
+        {
+            TemplateId = "simple",
+            RequiredTables = ["goods"],
+            Operations = [new TableOperationRule { TableKey = "goods", RowNodeName = "Item", IdField = "ID" }],
+            ExcelMappings = [new ExcelMapping { InputKey = "name", TargetTable = "goods", TargetField = "Name", Required = true }]
+        };
+        var task = new GenerationTask { Sequence = 1, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "A" } };
+        var table = new XmlTable { TableKey = "goods", RowNodeName = "Item", Headers = ["ID", "Name"], MaxIdsByField = { ["ID"] = 9 }, UniqueIndexes = { ["ID"] = [] } };
+        var tables = new Dictionary<string, XmlTable> { ["goods"] = table };
+
+        var ok = new TaskQueueExecutor().Execute([task], tables);
+
+        Assert.True(ok);
+        Assert.Single(table.AddedRows);
+        Assert.Equal("10", table.AddedRows[0].Get("ID"));
+        Assert.Equal("A", table.AddedRows[0].Get("Name"));
+    }
+}

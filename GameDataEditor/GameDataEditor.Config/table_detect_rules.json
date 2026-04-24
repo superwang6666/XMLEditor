@@ -1,0 +1,24 @@
+{
+  "tableDetectRules": [
+    {
+      "tableKey": "goods",
+      "fileNameContains": "goods",
+      "rowNodeName": "Item"
+    },
+    {
+      "tableKey": "outfitstar",
+      "fileNameContains": "outfitstar",
+      "rowNodeName": "OutFitStar"
+    },
+    {
+      "tableKey": "outfit",
+      "fileNameContains": "outfit",
+      "rowNodeName": "DuiHuan"
+    },
+    {
+      "tableKey": "activity",
+      "fileNameContains": "activity",
+      "rowNodeName": "Activity"
+    }
+  ]
+}

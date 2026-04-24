@@ -1,0 +1,63 @@
+{
+  "templateId": "title",
+  "templateName": "称号模板",
+  "description": "生成 goods/outfit/outfitstar 相关新增数据",
+  "mode": "Add",
+  "requiredTables": [ "goods", "outfit", "outfitstar" ],
+  "mainTable": "goods",
+  "mainIdField": "ID",
+  "operations": [
+    { "operationId": "add_goods", "operationType": "Add", "tableKey": "goods", "rowNodeName": "Item", "rowCount": 1, "idField": "ID" },
+    { "operationId": "add_outfit", "operationType": "Add", "tableKey": "outfit", "rowNodeName": "DuiHuan", "rowCount": 1, "idField": "ID" },
+    { "operationId": "add_outfitstar", "operationType": "Add", "tableKey": "outfitstar", "rowNodeName": "OutFitStar", "rowCount": 5, "idField": "ID", "loopField": "StarLevel", "loopStart": 1, "loopEnd": 5 }
+  ],
+  "defaultValues": {
+    "goods": {
+      "Categoriy": "272",
+      "BeiBaoType": "2",
+      "PickUp": "3",
+      "GoodsQuality": "5",
+      "SaleStatus": "1",
+      "GoodsColor": "ff77ac",
+      "FallGoodsColor": "ff77ac"
+    },
+    "outfit": {
+      "OutFitType": "4",
+      "Type": "7",
+      "UIScale": "0.67",
+      "ShowTime": "-1"
+    },
+    "outfitstar": {
+      "StarCost": "",
+      "MoneyCost": "",
+      "ZhanLiUp": "0"
+    }
+  },
+  "lockedFields": {
+    "goods": [ "Categoriy", "BeiBaoType", "PickUp", "GoodsQuality" ],
+    "outfit": [ "OutFitType", "Type", "ShowTime" ],
+    "outfitstar": [ "StarLevel" ]
+  },
+  "requiredFields": {
+    "goods": [ "ID", "Title", "Title_zh" ],
+    "outfit": [ "ID", "FashionID", "NeedGoods", "Property" ],
+    "outfitstar": [ "ID", "StarID", "StarLevel" ]
+  },
+  "idRules": [
+    { "tableKey": "goods", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 },
+    { "tableKey": "outfit", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 },
+    { "tableKey": "outfitstar", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 }
+  ],
+  "relations": [
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "FashionID", "ruleType": "Copy" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "NeedGoods", "ruleType": "Copy" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfitstar", "targetField": "StarID", "ruleType": "Copy" }
+  ],
+  "excelMappings": [
+    { "excelColumn": "titleZh", "inputKey": "titleZh", "targetTable": "goods", "targetField": "Title_zh", "required": true },
+    { "excelColumn": "titleEn", "inputKey": "titleEn", "targetTable": "goods", "targetField": "Title", "required": true },
+    { "excelColumn": "property", "inputKey": "property", "targetTable": "outfit", "targetField": "Property", "required": true },
+    { "excelColumn": "zhanLi", "inputKey": "zhanLi", "targetTable": "outfit", "targetField": "zhanLi", "required": true },
+    { "excelColumn": "iconCode", "inputKey": "iconCode", "targetTable": "goods", "targetField": "IconCode", "required": false }
+  ]
+}
