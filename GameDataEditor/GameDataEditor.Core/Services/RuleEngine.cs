@@ -39,7 +39,7 @@ public class RuleEngine
                 ApplyExcelMappings(task.Template, task.Inputs, op.TableKey, row);
                 ApplyLoop(op, index, row);
                 ApplyIdRules(task.Template, op, table, row);
-                ApplyFormulaRules(task.Template, task.Inputs, row, op.TableKey);
+                ApplyFormulaRules(task.Template, task.Inputs, row, op.TableKey, generatedByTable);
                 EnsureHeaders(table, row);
 
                 if (!generatedByTable.TryGetValue(op.TableKey, out var rows))
@@ -48,7 +48,7 @@ public class RuleEngine
             }
         }
 
-        _relationService.Apply(task.Template, generatedByTable);
+        _relationService.Apply(task.Template, generatedByTable, task.Inputs);
         return generatedByTable.Values.SelectMany(r => r).ToList();
     }
 
@@ -96,7 +96,7 @@ public class RuleEngine
         row.Set(idRule.FieldName, _idGenerateService.Next(table, idRule.FieldName, idRule.Step, idRule.StartValue > 0 ? idRule.StartValue : null).ToString());
     }
 
-    private static void ApplyFormulaRules(TaskTemplate template, Dictionary<string, string> inputs, XmlRow row, string tableKey)
+    private static void ApplyFormulaRules(TaskTemplate template, Dictionary<string, string> inputs, XmlRow row, string tableKey, Dictionary<string, List<XmlRow>> generatedByTable)
     {
         foreach (var formula in template.FormulaRules.Where(f => f.TargetTable == tableKey))
         {
@@ -105,6 +105,14 @@ public class RuleEngine
                 value = value.Replace($"{{{key}}}", input, StringComparison.OrdinalIgnoreCase);
             foreach (var (key, input) in row.Fields)
                 value = value.Replace($"{{{key}}}", input, StringComparison.Ordinal);
+            foreach (var (sourceTable, rows) in generatedByTable)
+            {
+                var first = rows.FirstOrDefault();
+                if (first is null)
+                    continue;
+                foreach (var (field, fieldValue) in first.Fields)
+                    value = value.Replace($"{{{sourceTable}.{field}}}", fieldValue, StringComparison.Ordinal);
+            }
             row.Set(formula.TargetField, value);
         }
     }

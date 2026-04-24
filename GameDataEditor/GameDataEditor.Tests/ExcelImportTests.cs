@@ -48,4 +48,25 @@ public class ExcelImportTests
         Assert.Single(tasks);
         Assert.Equal("title", tasks[0].TemplateId);
     }
+
+    [Fact]
+    public void Imports_mixed_template_tasks_from_chinese_template_column()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xlsx");
+        using (var workbook = new XLWorkbook())
+        {
+            var sheet = workbook.AddWorksheet("tasks");
+            sheet.Cell(1, 1).Value = "模板";
+            sheet.Cell(1, 2).Value = "taskName";
+            sheet.Cell(2, 1).Value = "activity_reward_patch";
+            sheet.Cell(2, 2).Value = "任务B";
+            workbook.SaveAs(path);
+        }
+
+        var template = new TaskTemplate { TemplateId = "activity_reward_patch", TemplateName = "Patch模板" };
+        var tasks = new ExcelImportService().Import(path, new Dictionary<string, TaskTemplate> { ["activity_reward_patch"] = template });
+
+        Assert.Single(tasks);
+        Assert.Equal("activity_reward_patch", tasks[0].TemplateId);
+    }
 }

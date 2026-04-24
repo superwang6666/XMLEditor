@@ -21,13 +21,14 @@ public class TaskQueueExecutor
         task.Messages.Clear();
         task.PreviewAddedRows.Clear();
         task.PreviewPatchFragments.Clear();
+        task.Error = string.Empty;
 
         var messages = _validationService.ValidateTask(task, tables);
         if (messages.Any(m => m.Level == "Error"))
         {
             task.Messages.AddRange(messages);
             task.Status = TaskStatus.Failed;
-            task.Error = string.Join(Environment.NewLine, messages.Select(m => m.Message));
+            task.Error = string.Join(Environment.NewLine, messages.Where(m => m.Level == "Error").Select(m => m.Message));
             return messages;
         }
 
@@ -38,7 +39,7 @@ public class TaskQueueExecutor
         task.PreviewAddedRows.AddRange(added);
         messages.AddRange(_validationService.ValidateGeneratedRows(task, added, tables));
 
-        foreach (var op in task.Template.Operations.Where(o => o.OperationType is "Modify"))
+        foreach (var op in task.Template.Operations.Where(o => o.OperationType == "Modify"))
         {
             if (tables.TryGetValue(op.TableKey, out var table))
                 task.PreviewPatchFragments.Add(_patchService.BuildPatchFragment(table, task, op));
@@ -46,6 +47,8 @@ public class TaskQueueExecutor
 
         task.Messages.AddRange(messages);
         task.Status = messages.Any(m => m.Level == "Error") ? TaskStatus.Failed : TaskStatus.Previewed;
+        if (task.Status == TaskStatus.Failed)
+            task.Error = string.Join(Environment.NewLine, messages.Where(m => m.Level == "Error").Select(m => m.Message));
         return messages;
     }
 

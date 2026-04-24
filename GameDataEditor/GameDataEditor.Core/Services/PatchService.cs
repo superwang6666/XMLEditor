@@ -9,56 +9,129 @@ public class PatchService
     public PatchFragment BuildPatchFragment(XmlTable table, GenerationTask task, TableOperationRule operation)
     {
         var patchName = BuildPatchName(task, operation);
-        var rows = LocateRows(table.FilePath, patchName, GetInt(task, operation.StartLineInputKey), GetInt(task, operation.EndLineInputKey));
+        var startLine = GetInt(task, operation.StartLineInputKey);
+        var endLine = GetInt(task, operation.EndLineInputKey);
+        var rows = LocateRows(table.FilePath, patchName, startLine, endLine);
 
         foreach (var row in rows)
-        {
-            foreach (var mapping in task.Template?.ExcelMappings.Where(m => m.TargetTable == operation.TableKey && !string.IsNullOrWhiteSpace(m.TargetField)) ?? Enumerable.Empty<ExcelMapping>())
-            {
-                var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
-                if (task.Inputs.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value))
-                    row.Set(mapping.TargetField, value);
-            }
-        }
+            ApplyPatchMappings(task, operation.TableKey, row);
 
         return new PatchFragment
         {
             TableKey = table.TableKey,
             PatchName = patchName,
-            StartLine = GetInt(task, operation.StartLineInputKey),
-            EndLine = GetInt(task, operation.EndLineInputKey),
+            StartLine = startLine,
+            EndLine = endLine,
             Rows = rows
         };
     }
 
     public List<XmlRow> LocateRows(string filePath, string patchName, int? startLine, int? endLine)
     {
-        var lines = File.ReadLines(filePath).ToList();
-        var begin = lines.FindIndex(l => l.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal));
-        var end = begin >= 0 ? lines.FindIndex(begin + 1, l => l.Contains($"END_PATCH {patchName}", StringComparison.Ordinal)) : -1;
-
-        if (begin >= 0 && end > begin)
-            return ParseRange(lines, begin + 1, end - 1);
+        var markerRows = LocateRowsByMarker(filePath, patchName);
+        if (markerRows.Count > 0)
+            return markerRows;
 
         if (startLine.HasValue && endLine.HasValue && startLine.Value > 0 && endLine.Value >= startLine.Value)
-            return ParseRange(lines, startLine.Value - 1, endLine.Value - 1);
+            return LocateRowsByLineRange(filePath, startLine.Value, endLine.Value);
 
         return new();
     }
 
-    private List<XmlRow> ParseRange(List<string> lines, int startIndex, int endIndex)
+    public bool HasBalancedPatchMarkers(string filePath, out string error)
+    {
+        var stack = new Stack<string>();
+        var lineNumber = 0;
+        foreach (var line in File.ReadLines(filePath))
+        {
+            lineNumber++;
+            var begin = ExtractMarkerName(line, "BEGIN_PATCH");
+            if (begin is not null)
+            {
+                stack.Push(begin);
+                continue;
+            }
+
+            var end = ExtractMarkerName(line, "END_PATCH");
+            if (end is null)
+                continue;
+
+            if (stack.Count == 0 || stack.Pop() != end)
+            {
+                error = $"Patch 标签不成对：第 {lineNumber} 行 {line.Trim()}";
+                return false;
+            }
+        }
+
+        if (stack.Count > 0)
+        {
+            error = $"Patch 标签缺少 END_PATCH：{stack.Peek()}";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private List<XmlRow> LocateRowsByMarker(string filePath, string patchName)
     {
         var rows = new List<XmlRow>();
-        for (var i = Math.Max(0, startIndex); i <= Math.Min(lines.Count - 1, endIndex); i++)
+        var inside = false;
+        var lineNumber = 0;
+
+        foreach (var line in File.ReadLines(filePath))
         {
-            if (_parser.TryParse(lines[i], out var row))
+            lineNumber++;
+            if (!inside && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))
             {
-                row.SourceLineNumber = i + 1;
+                inside = true;
+                continue;
+            }
+
+            if (inside && line.Contains($"END_PATCH {patchName}", StringComparison.Ordinal))
+                break;
+
+            if (inside && _parser.TryParse(line, out var row))
+            {
+                row.SourceLineNumber = lineNumber;
                 rows.Add(row);
             }
         }
 
         return rows;
+    }
+
+    private List<XmlRow> LocateRowsByLineRange(string filePath, int startLine, int endLine)
+    {
+        var rows = new List<XmlRow>();
+        var lineNumber = 0;
+
+        foreach (var line in File.ReadLines(filePath))
+        {
+            lineNumber++;
+            if (lineNumber < startLine)
+                continue;
+            if (lineNumber > endLine)
+                break;
+
+            if (_parser.TryParse(line, out var row))
+            {
+                row.SourceLineNumber = lineNumber;
+                rows.Add(row);
+            }
+        }
+
+        return rows;
+    }
+
+    private static void ApplyPatchMappings(GenerationTask task, string tableKey, XmlRow row)
+    {
+        foreach (var mapping in task.Template?.ExcelMappings.Where(m => m.TargetTable == tableKey && !string.IsNullOrWhiteSpace(m.TargetField)) ?? Enumerable.Empty<ExcelMapping>())
+        {
+            var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
+            if (task.Inputs.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value))
+                row.Set(mapping.TargetField, value);
+        }
     }
 
     private static string BuildPatchName(GenerationTask task, TableOperationRule operation)
@@ -77,4 +150,15 @@ public class PatchService
 
     private static int? GetInt(GenerationTask task, string? key) =>
         !string.IsNullOrWhiteSpace(key) && task.Inputs.TryGetValue(key, out var value) && int.TryParse(value, out var result) ? result : null;
+
+    private static string? ExtractMarkerName(string line, string marker)
+    {
+        var start = line.IndexOf(marker, StringComparison.Ordinal);
+        if (start < 0)
+            return null;
+
+        var nameStart = start + marker.Length;
+        var end = line.IndexOf("-->", nameStart, StringComparison.Ordinal);
+        return end < 0 ? line[nameStart..].Trim() : line[nameStart..end].Trim();
+    }
 }

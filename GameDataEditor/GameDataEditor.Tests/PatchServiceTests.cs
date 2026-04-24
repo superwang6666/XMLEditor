@@ -35,4 +35,16 @@ public class PatchServiceTests
         Assert.Equal("活动_奖励", fragment.PatchName);
         Assert.Equal("B", fragment.Rows[0].Get("Reward"));
     }
+
+    [Fact]
+    public void Detects_unbalanced_patch_markers()
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllLines(path, ["<!-- BEGIN_PATCH 活动_奖励 -->", "<Activity ID=\"1\" Reward=\"A\"/>"]);
+
+        var ok = new PatchService().HasBalancedPatchMarkers(path, out var error);
+
+        Assert.False(ok);
+        Assert.Contains("END_PATCH", error);
+    }
 }
