@@ -1,4 +1,5 @@
 using GameDataEditor.Core.Models;
+using System.Collections.ObjectModel;
 
 namespace GameDataEditor.App.ViewModels;
 
@@ -6,7 +7,7 @@ public class XmlTableDisplay
 {
     public string TableKey { get; set; } = string.Empty;
     public string FileName { get; set; } = string.Empty;
-    public string DisplayName => string.IsNullOrWhiteSpace(TableKey) ? FileName : $"{FileName}  [{TableKey}]";
+    public string DisplayName => FileName;
     public string RowNodeName { get; set; } = string.Empty;
     public int RowCount { get; set; }
     public string Headers { get; set; } = string.Empty;
@@ -25,4 +26,12 @@ public class TemplateDefaultValueRow
     public string TableKey { get; set; } = string.Empty;
     public string FieldName { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
+}
+
+public class TableRowsDisplay
+{
+    public string TableKey { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public ObservableCollection<XmlRow> Rows { get; } = new();
+    public ObservableCollection<string> Columns { get; } = new();
 }

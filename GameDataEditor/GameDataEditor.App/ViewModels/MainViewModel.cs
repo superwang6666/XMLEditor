@@ -23,6 +23,8 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
     public ObservableCollection<XmlRow> PreviewRows { get; } = new();
     public ObservableCollection<XmlRow> AddedRows { get; } = new();
+    public ObservableCollection<TableRowsDisplay> PreviewTableViews { get; } = new();
+    public ObservableCollection<TableRowsDisplay> AddedTableViews { get; } = new();
     public ObservableCollection<GenerationTask> Tasks { get; } = new();
     public ObservableCollection<TemplateDisplay> Templates { get; } = new();
     public ObservableCollection<string> Logs { get; } = new();
@@ -56,17 +58,22 @@ public partial class MainViewModel : ObservableObject
 
     public string CurrentModeText => CurrentMode switch
     {
-        "Modify" => "更改模式 / Patch",
+        "Modify" => "修改模式 / Patch",
         "Mixed" => "混合模式",
         _ => "新增制作模式"
     };
 
     public string CurrentModeHelp => CurrentMode switch
     {
-        "Modify" => "用于改活动或已有配置。需要 Patch 名称或起止行号。",
+        "Modify" => "用于修改活动或已有配置。优先通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
         "Mixed" => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
-        _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会生成新增 XML 行。"
+        _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会按表生成新增 XML 行。"
     };
+
+    public MainViewModel()
+    {
+        LoadDefaultConfig();
+    }
 
     partial void OnSelectedTemplateIdChanged(string value)
     {
@@ -74,11 +81,6 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentMode));
         OnPropertyChanged(nameof(CurrentModeText));
         OnPropertyChanged(nameof(CurrentModeHelp));
-    }
-
-    public MainViewModel()
-    {
-        LoadDefaultConfig();
     }
 
     [RelayCommand]
@@ -214,6 +216,7 @@ public partial class MainViewModel : ObservableObject
     {
         AddedRows.Clear();
         AddedColumns.Clear();
+        AddedTableViews.Clear();
         PatchPreviewText = string.Empty;
 
         foreach (var task in Tasks)
@@ -233,6 +236,7 @@ public partial class MainViewModel : ObservableObject
     {
         AddedRows.Clear();
         AddedColumns.Clear();
+        AddedTableViews.Clear();
         PatchPreviewText = string.Empty;
         var ok = _executor.Execute(Tasks, _tables, Log);
         foreach (var row in _tables.Values.SelectMany(t => t.AddedRows))
@@ -371,7 +375,7 @@ public partial class MainViewModel : ObservableObject
         var template = _templates.Values.FirstOrDefault(t => string.Equals(t.Mode, mode, StringComparison.OrdinalIgnoreCase));
         if (template is null)
         {
-            Log($"没有找到 {mode} 模式模板。可以导入模板 JSON，或在右侧设计器修改当前模板 Mode。");
+            Log($"没有找到 {mode} 模式模板。可以导入模板 JSON，或在模板设计器修改当前模板 Mode。");
             return;
         }
 
@@ -411,9 +415,10 @@ public partial class MainViewModel : ObservableObject
     {
         PreviewRows.Clear();
         PreviewColumns.Clear();
+        PreviewTableViews.Clear();
 
         var columns = new List<string>();
-        foreach (var table in _tables.Values)
+        foreach (var table in _tables.Values.OrderBy(t => t.TableKey))
         {
             foreach (var header in table.Headers)
             {
@@ -423,6 +428,8 @@ public partial class MainViewModel : ObservableObject
 
             foreach (var row in table.PreviewRows)
                 PreviewRows.Add(row);
+
+            AddTableView(PreviewTableViews, table.TableKey, table.Headers, table.PreviewRows);
         }
 
         foreach (var column in columns)
@@ -432,9 +439,35 @@ public partial class MainViewModel : ObservableObject
     private void RefreshAddedColumns()
     {
         AddedColumns.Clear();
+        AddedTableViews.Clear();
         var columns = AddedRows.SelectMany(r => r.Fields.Keys).Distinct(StringComparer.Ordinal).ToList();
         foreach (var column in columns)
             AddedColumns.Add(column);
+
+        foreach (var group in AddedRows.GroupBy(r => string.IsNullOrWhiteSpace(r.SourceTableKey) ? "(unknown)" : r.SourceTableKey).OrderBy(g => g.Key))
+        {
+            var table = _tables.GetValueOrDefault(group.Key);
+            AddTableView(AddedTableViews, group.Key, table?.Headers ?? columns, group.ToList());
+        }
+    }
+
+    private static void AddTableView(ObservableCollection<TableRowsDisplay> target, string tableKey, IEnumerable<string> preferredColumns, IEnumerable<XmlRow> rows)
+    {
+        var view = new TableRowsDisplay
+        {
+            TableKey = tableKey,
+            Title = $"{tableKey} ({rows.Count()} 行)"
+        };
+
+        var columns = preferredColumns.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.Ordinal).ToList();
+        foreach (var extra in rows.SelectMany(r => r.Fields.Keys).Where(c => !columns.Contains(c, StringComparer.Ordinal)))
+            columns.Add(extra);
+
+        foreach (var column in columns)
+            view.Columns.Add(column);
+        foreach (var row in rows)
+            view.Rows.Add(row);
+        target.Add(view);
     }
 
     private void AppendPatchPreview(IEnumerable<PatchFragment> fragments)

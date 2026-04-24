@@ -1,5 +1,3 @@
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -16,19 +14,50 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _viewModel;
-        _viewModel.PreviewColumns.CollectionChanged += (_, _) => RebuildXmlGridColumns(PreviewGrid, _viewModel.PreviewColumns);
-        _viewModel.AddedColumns.CollectionChanged += (_, _) => RebuildXmlGridColumns(AddedGrid, _viewModel.AddedColumns);
-        _viewModel.PropertyChanged += ViewModelOnPropertyChanged;
-        RebuildXmlGridColumns(PreviewGrid, _viewModel.PreviewColumns);
-        RebuildXmlGridColumns(AddedGrid, _viewModel.AddedColumns);
+
+        _viewModel.AddedTableViews.CollectionChanged += (_, _) => RebuildTableTabs(AddedTablesTab, _viewModel.AddedTableViews);
+        _viewModel.PreviewTableViews.CollectionChanged += (_, _) => RebuildTableTabs(PreviewTablesTab, _viewModel.PreviewTableViews);
+        RebuildTableTabs(AddedTablesTab, _viewModel.AddedTableViews);
+        RebuildTableTabs(PreviewTablesTab, _viewModel.PreviewTableViews);
     }
 
-    private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private static void RebuildTableTabs(TabControl tabControl, IEnumerable<TableRowsDisplay> tableViews)
     {
-        if (e.PropertyName == nameof(MainViewModel.PreviewColumns))
-            RebuildXmlGridColumns(PreviewGrid, _viewModel.PreviewColumns);
-        if (e.PropertyName == nameof(MainViewModel.AddedColumns))
-            RebuildXmlGridColumns(AddedGrid, _viewModel.AddedColumns);
+        tabControl.Items.Clear();
+
+        foreach (var tableView in tableViews)
+        {
+            var grid = new DataGrid
+            {
+                ItemsSource = tableView.Rows,
+                AutoGenerateColumns = false,
+                IsReadOnly = true,
+                CanUserAddRows = false,
+                EnableRowVirtualization = true,
+                EnableColumnVirtualization = true
+            };
+
+            RebuildXmlGridColumns(grid, tableView.Columns);
+            tabControl.Items.Add(new TabItem
+            {
+                Header = tableView.Title,
+                Content = grid
+            });
+        }
+
+        if (tabControl.Items.Count == 0)
+        {
+            tabControl.Items.Add(new TabItem
+            {
+                Header = "暂无数据",
+                Content = new TextBlock
+                {
+                    Text = "导入 XML 或预览任务后，这里会按表显示数据。",
+                    Margin = new Thickness(16),
+                    Foreground = System.Windows.Media.Brushes.Gray
+                }
+            });
+        }
     }
 
     private static void RebuildXmlGridColumns(DataGrid grid, IEnumerable<string> dynamicColumns)
