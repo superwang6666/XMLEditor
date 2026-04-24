@@ -26,11 +26,9 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<GenerationTask> Tasks { get; } = new();
     public ObservableCollection<TemplateDisplay> Templates { get; } = new();
     public ObservableCollection<string> Logs { get; } = new();
-
     public ObservableCollection<string> PreviewColumns { get; } = new();
     public ObservableCollection<string> AddedColumns { get; } = new();
     public ObservableCollection<string> AvailableTables { get; } = new();
-
     public ObservableCollection<TableOperationRule> DesignerOperations { get; } = new();
     public ObservableCollection<ExcelMapping> DesignerExcelMappings { get; } = new();
     public ObservableCollection<RelationRule> DesignerRelations { get; } = new();
@@ -42,38 +40,17 @@ public partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentModeHelp))]
     private string selectedTemplateId = "title";
 
-    [ObservableProperty]
-    private string designerTemplateId = string.Empty;
-
-    [ObservableProperty]
-    private string designerTemplateName = string.Empty;
-
-    [ObservableProperty]
-    private string designerDescription = string.Empty;
-
-    [ObservableProperty]
-    private string designerMode = "Add";
-
-    [ObservableProperty]
-    private string designerRequiredTables = string.Empty;
-
-    [ObservableProperty]
-    private string designerMainTable = string.Empty;
-
-    [ObservableProperty]
-    private string designerMainIdField = "ID";
-
-    [ObservableProperty]
-    private string templateJsonText = string.Empty;
-
-    [ObservableProperty]
-    private string patchPreviewText = string.Empty;
-
-    [ObservableProperty]
-    private string statusText = "就绪";
-
-    [ObservableProperty]
-    private bool useMixedTemplateMode;
+    [ObservableProperty] private string designerTemplateId = string.Empty;
+    [ObservableProperty] private string designerTemplateName = string.Empty;
+    [ObservableProperty] private string designerDescription = string.Empty;
+    [ObservableProperty] private string designerMode = "Add";
+    [ObservableProperty] private string designerRequiredTables = string.Empty;
+    [ObservableProperty] private string designerMainTable = string.Empty;
+    [ObservableProperty] private string designerMainIdField = "ID";
+    [ObservableProperty] private string templateJsonText = string.Empty;
+    [ObservableProperty] private string patchPreviewText = string.Empty;
+    [ObservableProperty] private string statusText = "新增制作模式就绪";
+    [ObservableProperty] private bool useMixedTemplateMode;
 
     public string CurrentMode => GetSelectedTemplate()?.Mode ?? "Add";
 
@@ -81,14 +58,14 @@ public partial class MainViewModel : ObservableObject
     {
         "Modify" => "更改模式 / Patch",
         "Mixed" => "混合模式",
-        _ => "新增模式"
+        _ => "新增制作模式"
     };
 
     public string CurrentModeHelp => CurrentMode switch
     {
-        "Modify" => "导入活动或配置 XML，再导入包含 patch 名称、模块、行号或修改字段的 Excel。",
-        "Mixed" => "Excel 每行可通过 template 列选择模板，同一个任务可同时生成新增行和 Patch。",
-        _ => "导入 XML 基础表和 Excel 后，预览会生成单行 XML 新增片段。"
+        "Modify" => "用于改活动或已有配置。需要 Patch 名称或起止行号。",
+        "Mixed" => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
+        _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会生成新增 XML 行。"
     };
 
     partial void OnSelectedTemplateIdChanged(string value)
@@ -287,7 +264,7 @@ public partial class MainViewModel : ObservableObject
                 UpsertTableDisplay(table);
                 RefreshAvailableTables();
                 RefreshPreviewRows();
-                Log($"已加载 {table.FileName}：{table.RowCount} 行，识别为 {table.TableKey}");
+                Log($"已加载 {table.FileName}，识别为 {table.TableKey}，共 {table.RowCount} 行。");
             }
             catch (Exception ex)
             {

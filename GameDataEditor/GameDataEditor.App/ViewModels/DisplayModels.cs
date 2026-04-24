@@ -6,6 +6,7 @@ public class XmlTableDisplay
 {
     public string TableKey { get; set; } = string.Empty;
     public string FileName { get; set; } = string.Empty;
+    public string DisplayName => string.IsNullOrWhiteSpace(TableKey) ? FileName : $"{FileName}  [{TableKey}]";
     public string RowNodeName { get; set; } = string.Empty;
     public int RowCount { get; set; }
     public string Headers { get; set; } = string.Empty;
