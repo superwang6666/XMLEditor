@@ -2,10 +2,11 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using GameDataEditor.App.ViewModels;
+using Wpf.Ui.Controls;
 
 namespace GameDataEditor.App.Views;
 
-public partial class RelationPickerWindow : Window
+public partial class RelationPickerWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
 
