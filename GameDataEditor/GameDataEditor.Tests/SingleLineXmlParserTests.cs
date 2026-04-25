@@ -14,4 +14,18 @@ public class SingleLineXmlParserTests
         Assert.Equal("25001378", row.Get("ID"));
         Assert.Equal("黑暗", row.Get("Title_zh"));
     }
+
+    [Fact]
+    public void Keeps_malformed_attribute_names_for_export_alignment()
+    {
+        var parser = new SingleLineXmlParser();
+
+        Assert.True(parser.TryParse("<Item ID=\"1\" ToZhuanSheng=\" ToLevel=\"\" Strength=\" Dexterity=\"\" Intelligence=\"\">", out var row));
+
+        Assert.True(row.Fields.ContainsKey("ToZhuanSheng"));
+        Assert.True(row.Fields.ContainsKey("ToLevel"));
+        Assert.True(row.Fields.ContainsKey("Strength"));
+        Assert.True(row.Fields.ContainsKey("Dexterity"));
+        Assert.True(row.Fields.ContainsKey("Intelligence"));
+    }
 }

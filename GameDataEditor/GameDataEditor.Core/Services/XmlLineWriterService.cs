@@ -11,8 +11,7 @@ public class XmlLineWriterService
         var attributes = new List<string>();
         foreach (var header in headers)
         {
-            if (!row.Fields.TryGetValue(header, out var value))
-                continue;
+            row.Fields.TryGetValue(header, out var value);
             var escaped = SecurityElement.Escape(value ?? string.Empty) ?? string.Empty;
             attributes.Add($"{header}=\"{escaped}\"");
         }
@@ -24,6 +23,9 @@ public class XmlLineWriterService
         }
 
         var attrText = string.Join(" ", attributes);
+        if (string.IsNullOrWhiteSpace(attrText))
+            return selfClosing ? $"<{row.NodeName}/>" : $"<{row.NodeName}>";
+
         return selfClosing ? $"<{row.NodeName} {attrText}/>" : $"<{row.NodeName} {attrText}>";
     }
 
