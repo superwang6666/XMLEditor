@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using GameDataEditor.App.Views;
 using GameDataEditor.App.ViewModels;
 
 namespace GameDataEditor.App;
@@ -91,5 +92,19 @@ public partial class MainWindow : Window
             _viewModel.LoadXmlFiles(files.Where(f =>
                 string.Equals(System.IO.Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)));
         }
+    }
+
+    private void PickDefaultFields_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FieldPickerWindow(_viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            _viewModel.AddDefaultValueFields(dialog.SelectedTableKey, dialog.SelectedFields);
+    }
+
+    private void PickLockedFields_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FieldPickerWindow(_viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            _viewModel.AddLockedFields(dialog.SelectedTableKey, dialog.SelectedFields);
     }
 }

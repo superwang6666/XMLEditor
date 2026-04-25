@@ -550,6 +550,64 @@ public partial class MainViewModel : ObservableObject
             AvailableTables.Add(tableKey);
     }
 
+    public IReadOnlyList<string> GetTableKeys() =>
+        _tables.Keys.OrderBy(k => k).ToList();
+
+    public IReadOnlyList<string> GetHeadersForTable(string tableKey)
+    {
+        if (string.IsNullOrWhiteSpace(tableKey) || !_tables.TryGetValue(tableKey, out var table))
+            return Array.Empty<string>();
+
+        return table.Headers.Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
+    }
+
+    public void AddDefaultValueFields(string tableKey, IEnumerable<string> fields)
+    {
+        var added = 0;
+        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (DesignerDefaultValues.Any(v =>
+                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
+                continue;
+
+            DesignerDefaultValues.Add(new TemplateDefaultValueRow
+            {
+                TableKey = tableKey,
+                FieldName = field,
+                Value = string.Empty
+            });
+            added++;
+        }
+
+        Log(added == 0
+            ? $"默认值字段没有新增：{tableKey} 中选择的字段已存在。"
+            : $"已添加默认值字段：{tableKey} +{added} 个。");
+    }
+
+    public void AddLockedFields(string tableKey, IEnumerable<string> fields)
+    {
+        var added = 0;
+        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (DesignerLockedFields.Any(v =>
+                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
+                continue;
+
+            DesignerLockedFields.Add(new LockedFieldRow
+            {
+                TableKey = tableKey,
+                FieldName = field
+            });
+            added++;
+        }
+
+        Log(added == 0
+            ? $"锁定字段没有新增：{tableKey} 中选择的字段已存在。"
+            : $"已添加锁定字段：{tableKey} +{added} 个。");
+    }
+
     private void RefreshPreviewRows()
     {
         PreviewRows.Clear();
