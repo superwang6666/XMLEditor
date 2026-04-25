@@ -144,23 +144,16 @@
 
                         <TabItem Header="快速填表">
                             <Grid Margin="8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="160"/>
-                                </Grid.RowDefinitions>
                                 <DataGrid ItemsSource="{Binding ManualInputs}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="输入 Key" Binding="{Binding InputKey}" Width="120" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="值" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                                        <DataGridTextColumn Header="参考样例" Binding="{Binding ReferenceValue}" Width="150" IsReadOnly="True"/>
                                         <DataGridCheckBoxColumn Header="必填" Binding="{Binding Required}" Width="60" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="目标表" Binding="{Binding TargetTable}" Width="90" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="目标字段" Binding="{Binding TargetField}" Width="110" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <GroupBox Grid.Row="1" Header="参考样式" Margin="0,10,0,0">
-                                    <TextBox Text="{Binding ReferencePreviewText}" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
-                                             IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-                                </GroupBox>
                             </Grid>
                         </TabItem>
 

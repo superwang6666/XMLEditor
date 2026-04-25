@@ -375,6 +375,7 @@ public partial class MainViewModel : ObservableObject
                 UpsertTableDisplay(table);
                 RefreshAvailableTables();
                 RefreshPreviewRows();
+                RefreshManualInputSamples();
                 RefreshReferencePreview();
                 Log($"已加载 {table.FileName}，识别为 {table.TableKey}，共 {table.RowCount} 行。");
             }
@@ -902,10 +903,46 @@ public partial class MainViewModel : ObservableObject
                 ExcelColumn = mapping.ExcelColumn,
                 TargetTable = mapping.TargetTable,
                 TargetField = mapping.TargetField,
+                ReferenceValue = GetManualInputReferenceValue(mapping.TargetTable, mapping.TargetField),
                 Required = mapping.Required,
                 Value = oldValues.GetValueOrDefault(key, string.Empty)
             });
         }
+    }
+
+    private void RefreshManualInputSamples()
+    {
+        if (ManualInputs.Count == 0)
+            return;
+
+        var rows = ManualInputs.Select(input => new ManualInputRow
+        {
+            InputKey = input.InputKey,
+            ExcelColumn = input.ExcelColumn,
+            TargetTable = input.TargetTable,
+            TargetField = input.TargetField,
+            ReferenceValue = GetManualInputReferenceValue(input.TargetTable, input.TargetField),
+            Required = input.Required,
+            Value = input.Value
+        }).ToList();
+
+        ManualInputs.ReplaceWith(rows);
+    }
+
+    private string GetManualInputReferenceValue(string tableKey, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(tableKey) ||
+            string.IsNullOrWhiteSpace(fieldName) ||
+            !_tables.TryGetValue(tableKey, out var table))
+        {
+            return string.Empty;
+        }
+
+        var sampleRow = table.PreviewRows.LastOrDefault();
+        if (sampleRow is null)
+            return string.Empty;
+
+        return sampleRow.Fields.GetValueOrDefault(fieldName, string.Empty);
     }
 
     private void LogTaskMessages(GenerationTask task, IEnumerable<ValidationMessage> messages)

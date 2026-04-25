@@ -40,6 +40,7 @@ public class ManualInputRow
     public string ExcelColumn { get; set; } = string.Empty;
     public string TargetTable { get; set; } = string.Empty;
     public string TargetField { get; set; } = string.Empty;
+    public string ReferenceValue { get; set; } = string.Empty;
     public bool Required { get; set; }
     public string Value { get; set; } = string.Empty;
 }
