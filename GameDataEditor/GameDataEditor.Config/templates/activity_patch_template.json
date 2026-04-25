@@ -1,7 +1,7 @@
 {
   "templateId": "activity_reward_patch",
   "templateName": "活动奖励修改模板",
-  "description": "修改指定活动奖励区域，并导出带标签的 Patch 片段",
+  "description": "修改指定活动奖励标签区块，并导出带标签的 Patch 片段",
   "mode": "Modify",
   "requiredTables": [ "activity" ],
   "mainTable": "activity",
@@ -15,16 +15,12 @@
       "rowCount": 0,
       "idField": "ID",
       "patchNameInputKey": "activityName",
-      "patchModuleInputKey": "moduleName",
-      "startLineInputKey": "startLine",
-      "endLineInputKey": "endLine"
+      "patchModuleInputKey": "moduleName"
     }
   ],
   "excelMappings": [
     { "excelColumn": "activityName", "inputKey": "activityName", "targetTable": "activity", "targetField": "", "required": true },
     { "excelColumn": "moduleName", "inputKey": "moduleName", "targetTable": "activity", "targetField": "", "required": true },
-    { "excelColumn": "startLine", "inputKey": "startLine", "targetTable": "activity", "targetField": "", "required": false },
-    { "excelColumn": "endLine", "inputKey": "endLine", "targetTable": "activity", "targetField": "", "required": false },
     { "excelColumn": "startTime", "inputKey": "startTime", "targetTable": "activity", "targetField": "StartTime", "required": false },
     { "excelColumn": "endTime", "inputKey": "endTime", "targetTable": "activity", "targetField": "EndTime", "required": false },
     { "excelColumn": "reward", "inputKey": "reward", "targetTable": "activity", "targetField": "Reward", "required": false }
@@ -32,7 +28,7 @@
   "patchOptions": {
     "markerFormat": "ChineseName",
     "useMarkerFirst": true,
-    "fallbackToLineRange": true,
+    "fallbackToLineRange": false,
     "allowAppendRows": true,
     "allowDeleteRows": false,
     "allowRenameNode": false

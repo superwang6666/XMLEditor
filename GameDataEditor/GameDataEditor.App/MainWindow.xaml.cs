@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         grid.Columns.Clear();
         grid.Columns.Add(new DataGridTextColumn { Header = "表", Binding = new Binding("SourceTableKey"), Width = 90 });
         grid.Columns.Add(new DataGridTextColumn { Header = "节点", Binding = new Binding("NodeName"), Width = 110 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "行号", Binding = new Binding("SourceLineNumber"), Width = 70 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "来源行", Binding = new Binding("SourceLineNumber"), Width = 70 });
 
         foreach (var column in dynamicColumns.Where(c => !string.IsNullOrWhiteSpace(c)))
         {

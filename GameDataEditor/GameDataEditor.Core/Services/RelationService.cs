@@ -10,6 +10,8 @@ public class RelationService
         {
             if (!generatedByTable.TryGetValue(relation.TargetTable, out var targets))
                 continue;
+            if (IsLocked(template, relation.TargetTable, relation.TargetField))
+                continue;
 
             foreach (var target in targets)
             {
@@ -89,4 +91,8 @@ public class RelationService
 
     private static string Multiply(string raw, decimal multiplier) =>
         decimal.TryParse(raw, out var number) ? (number * multiplier).ToString("0.####") : string.Empty;
+
+    private static bool IsLocked(TaskTemplate template, string tableKey, string fieldName) =>
+        template.LockedFields.TryGetValue(tableKey, out var fields)
+        && fields.Contains(fieldName, StringComparer.Ordinal);
 }

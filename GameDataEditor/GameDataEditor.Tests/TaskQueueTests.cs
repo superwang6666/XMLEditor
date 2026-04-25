@@ -26,4 +26,25 @@ public class TaskQueueTests
         Assert.Equal("10", table.AddedRows[0].Get("ID"));
         Assert.Equal("A", table.AddedRows[0].Get("Name"));
     }
+
+    [Fact]
+    public void Stops_queue_transactionally_when_later_task_fails()
+    {
+        var template = new TaskTemplate
+        {
+            TemplateId = "simple",
+            RequiredTables = ["goods"],
+            Operations = [new TableOperationRule { TableKey = "goods", RowNodeName = "Item", IdField = "ID" }],
+            ExcelMappings = [new ExcelMapping { InputKey = "name", TargetTable = "goods", TargetField = "Name", Required = true }]
+        };
+        var okTask = new GenerationTask { Sequence = 1, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "A" } };
+        var failedTask = new GenerationTask { Sequence = 2, Template = template, TemplateId = "simple", Inputs = new() };
+        var table = new XmlTable { TableKey = "goods", RowNodeName = "Item", Headers = ["ID", "Name"], MaxIdsByField = { ["ID"] = 9 }, UniqueIndexes = { ["ID"] = [] } };
+        var tables = new Dictionary<string, XmlTable> { ["goods"] = table };
+
+        var ok = new TaskQueueExecutor().Execute([okTask, failedTask], tables);
+
+        Assert.False(ok);
+        Assert.Empty(table.AddedRows);
+    }
 }

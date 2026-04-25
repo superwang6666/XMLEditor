@@ -36,7 +36,8 @@ public class ValidationService
                 var hasSource = task.Template.ExcelMappings.Any(m => m.TargetTable == tableKey && m.TargetField == field)
                     || task.Template.DefaultValues.TryGetValue(tableKey, out var defaults) && defaults.ContainsKey(field)
                     || task.Template.IdRules.Any(r => r.TableKey == tableKey && r.FieldName == field)
-                    || task.Template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field);
+                    || task.Template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field)
+                    || task.Template.FormulaRules.Any(r => r.TargetTable == tableKey && r.TargetField == field);
 
                 if (!hasSource)
                     messages.Add(Warning($"必填字段 {tableKey}.{field} 没有可见来源。", task.TaskId, tableKey, field));
@@ -49,7 +50,7 @@ public class ValidationService
                 messages.Add(Error($"Property 格式错误：{error}", task.TaskId, fieldName: propertyInput.Key));
         }
 
-        foreach (var op in task.Template.Operations.Where(o => o.OperationType == "Modify"))
+        foreach (var op in task.Template.Operations.Where(o => o.OperationType is "Modify" or "AppendInPatch"))
         {
             if (!tables.TryGetValue(op.TableKey, out var table))
                 continue;
@@ -58,9 +59,15 @@ public class ValidationService
                 messages.Add(Error(error, task.TaskId, op.TableKey));
 
             var hasMarkerInputs = HasInput(task, op.PatchNameInputKey) || HasInput(task, "patchName");
-            var hasLineInputs = HasInput(task, op.StartLineInputKey) && HasInput(task, op.EndLineInputKey);
-            if (!hasMarkerInputs && !hasLineInputs)
-                messages.Add(Error("Patch 修改需要 patch 名称或起止行号。", task.TaskId, op.TableKey));
+            if (!hasMarkerInputs)
+            {
+                messages.Add(Error("Patch 修改必须提供 patchName 或操作规则中的 PatchNameInputKey。", task.TaskId, op.TableKey));
+                continue;
+            }
+
+            var patchName = BuildPatchName(task, op);
+            if (!_patchService.HasPatchBlock(table.FilePath, patchName))
+                messages.Add(Error($"找不到 Patch 标签区块：{patchName}", task.TaskId, op.TableKey));
         }
 
         return messages;
@@ -98,6 +105,20 @@ public class ValidationService
 
     private static bool HasInput(GenerationTask task, string? key) =>
         !string.IsNullOrWhiteSpace(key) && task.Inputs.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value);
+
+    private static string BuildPatchName(GenerationTask task, TableOperationRule operation)
+    {
+        var name = GetInput(task, operation.PatchNameInputKey, "patchName");
+        var module = GetInput(task, operation.PatchModuleInputKey, "patchModule");
+        return string.IsNullOrWhiteSpace(module) ? name : $"{name}_{module}";
+    }
+
+    private static string GetInput(GenerationTask task, string? configuredKey, string fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredKey) && task.Inputs.TryGetValue(configuredKey, out var value))
+            return value;
+        return task.Inputs.GetValueOrDefault(fallback, string.Empty);
+    }
 
     private static ValidationMessage Error(string message, string? taskId = null, string? tableKey = null, string? fieldName = null) =>
         new() { Level = "Error", Message = message, TaskId = taskId, TableKey = tableKey, FieldName = fieldName };

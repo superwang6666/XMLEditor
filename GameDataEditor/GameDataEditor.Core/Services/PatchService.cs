@@ -9,9 +9,9 @@ public class PatchService
     public PatchFragment BuildPatchFragment(XmlTable table, GenerationTask task, TableOperationRule operation)
     {
         var patchName = BuildPatchName(task, operation);
-        var startLine = GetInt(task, operation.StartLineInputKey);
-        var endLine = GetInt(task, operation.EndLineInputKey);
-        var rows = LocateRows(table.FilePath, patchName, startLine, endLine);
+        var rows = LocateRows(table.FilePath, patchName);
+        if (rows.Count == 0)
+            throw new InvalidOperationException($"找不到 Patch 标签区块：{patchName}（表 {table.TableKey}）。");
 
         foreach (var row in rows)
             ApplyPatchMappings(task, operation.TableKey, row);
@@ -20,22 +20,42 @@ public class PatchService
         {
             TableKey = table.TableKey,
             PatchName = patchName,
-            StartLine = startLine,
-            EndLine = endLine,
             Rows = rows
         };
     }
 
-    public List<XmlRow> LocateRows(string filePath, string patchName, int? startLine, int? endLine)
+    public PatchFragment BuildAppendPatchFragment(XmlTable table, GenerationTask task, TableOperationRule operation, IEnumerable<XmlRow> rowsToAppend)
     {
-        var markerRows = LocateRowsByMarker(filePath, patchName);
-        if (markerRows.Count > 0)
-            return markerRows;
+        var patchName = BuildPatchName(task, operation);
+        if (!HasPatchBlock(table.FilePath, patchName))
+            throw new InvalidOperationException($"找不到 Patch 标签区块：{patchName}（表 {table.TableKey}）。");
 
-        if (startLine.HasValue && endLine.HasValue && startLine.Value > 0 && endLine.Value >= startLine.Value)
-            return LocateRowsByLineRange(filePath, startLine.Value, endLine.Value);
+        return new PatchFragment
+        {
+            TableKey = table.TableKey,
+            PatchName = patchName,
+            Rows = rowsToAppend.ToList()
+        };
+    }
 
-        return new();
+    public List<XmlRow> LocateRows(string filePath, string patchName) => LocateRowsByMarker(filePath, patchName);
+
+    public bool HasPatchBlock(string filePath, string patchName)
+    {
+        var hasBegin = false;
+        foreach (var line in File.ReadLines(filePath))
+        {
+            if (!hasBegin && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))
+            {
+                hasBegin = true;
+                continue;
+            }
+
+            if (hasBegin && line.Contains($"END_PATCH {patchName}", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     public bool HasBalancedPatchMarkers(string filePath, out string error)
@@ -101,33 +121,13 @@ public class PatchService
         return rows;
     }
 
-    private List<XmlRow> LocateRowsByLineRange(string filePath, int startLine, int endLine)
-    {
-        var rows = new List<XmlRow>();
-        var lineNumber = 0;
-
-        foreach (var line in File.ReadLines(filePath))
-        {
-            lineNumber++;
-            if (lineNumber < startLine)
-                continue;
-            if (lineNumber > endLine)
-                break;
-
-            if (_parser.TryParse(line, out var row))
-            {
-                row.SourceLineNumber = lineNumber;
-                rows.Add(row);
-            }
-        }
-
-        return rows;
-    }
-
     private static void ApplyPatchMappings(GenerationTask task, string tableKey, XmlRow row)
     {
         foreach (var mapping in task.Template?.ExcelMappings.Where(m => m.TargetTable == tableKey && !string.IsNullOrWhiteSpace(m.TargetField)) ?? Enumerable.Empty<ExcelMapping>())
         {
+            if (IsLocked(task.Template, tableKey, mapping.TargetField))
+                continue;
+
             var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
             if (task.Inputs.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value))
                 row.Set(mapping.TargetField, value);
@@ -148,9 +148,6 @@ public class PatchService
         return task.Inputs.GetValueOrDefault(fallback, "未命名Patch");
     }
 
-    private static int? GetInt(GenerationTask task, string? key) =>
-        !string.IsNullOrWhiteSpace(key) && task.Inputs.TryGetValue(key, out var value) && int.TryParse(value, out var result) ? result : null;
-
     private static string? ExtractMarkerName(string line, string marker)
     {
         var start = line.IndexOf(marker, StringComparison.Ordinal);
@@ -161,4 +158,8 @@ public class PatchService
         var end = line.IndexOf("-->", nameStart, StringComparison.Ordinal);
         return end < 0 ? line[nameStart..].Trim() : line[nameStart..end].Trim();
     }
+
+    private static bool IsLocked(TaskTemplate? template, string tableKey, string fieldName) =>
+        template?.LockedFields.TryGetValue(tableKey, out var fields) == true
+        && fields.Contains(fieldName, StringComparer.Ordinal);
 }

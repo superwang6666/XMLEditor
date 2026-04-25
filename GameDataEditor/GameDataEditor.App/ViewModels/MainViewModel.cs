@@ -35,6 +35,10 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<ExcelMapping> DesignerExcelMappings { get; } = new();
     public ObservableCollection<RelationRule> DesignerRelations { get; } = new();
     public ObservableCollection<TemplateDefaultValueRow> DesignerDefaultValues { get; } = new();
+    public ObservableCollection<IdRule> DesignerIdRules { get; } = new();
+    public ObservableCollection<FormulaRule> DesignerFormulaRules { get; } = new();
+    public ObservableCollection<LockedFieldRow> DesignerLockedFields { get; } = new();
+    public ObservableCollection<ManualInputRow> ManualInputs { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentMode))]
@@ -53,6 +57,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string patchPreviewText = string.Empty;
     [ObservableProperty] private string statusText = "新增制作模式就绪";
     [ObservableProperty] private bool useMixedTemplateMode;
+    [ObservableProperty] private string activityName = string.Empty;
+    [ObservableProperty] private string rewardRange = string.Empty;
+    [ObservableProperty] private string patchMarkerFormat = "ChineseName";
+    [ObservableProperty] private bool patchUseMarkerFirst = true;
+    [ObservableProperty] private bool patchAllowAppendRows = true;
+    [ObservableProperty] private bool patchAllowDeleteRows;
+    [ObservableProperty] private bool patchAllowRenameNode;
 
     public string CurrentMode => GetSelectedTemplate()?.Mode ?? "Add";
 
@@ -65,7 +76,7 @@ public partial class MainViewModel : ObservableObject
 
     public string CurrentModeHelp => CurrentMode switch
     {
-        "Modify" => "用于修改活动或已有配置。优先通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
+        "Modify" => "用于修改活动或已有配置。必须通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
         "Mixed" => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
         _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会按表生成新增 XML 行。"
     };
@@ -154,12 +165,43 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void AddManualTask()
+    {
+        ApplyDesignerToTemplate();
+        if (GetSelectedTemplate() is not { } template)
+        {
+            Log("请先选择模板。");
+            return;
+        }
+
+        var inputs = BuildUserInputs();
+        var missing = ManualInputs.Where(i => i.Required && string.IsNullOrWhiteSpace(i.Value)).Select(i => i.InputKey).ToList();
+        if (missing.Count > 0)
+        {
+            Log($"快速填表缺少必填项：{string.Join(", ", missing)}");
+            return;
+        }
+
+        Tasks.Add(new GenerationTask
+        {
+            Sequence = Tasks.Count + 1,
+            TemplateId = template.TemplateId,
+            Template = template,
+            TaskName = string.IsNullOrWhiteSpace(ActivityName) ? $"{template.TemplateName}-{Tasks.Count + 1}" : ActivityName.Trim(),
+            Inputs = inputs
+        });
+        Log($"已添加手动任务：{Tasks.Last().TaskName}");
+    }
+
+    [RelayCommand]
     private void AddOperation() => DesignerOperations.Add(new TableOperationRule
     {
         OperationId = $"op_{DesignerOperations.Count + 1}",
         OperationType = CurrentMode == "Modify" ? "Modify" : "Add",
         TableKey = DesignerMainTable,
-        IdField = DesignerMainIdField
+        IdField = DesignerMainIdField,
+        LoopStartInputKey = "rewardStart",
+        LoopEndInputKey = "rewardEnd"
     });
 
     [RelayCommand]
@@ -190,6 +232,30 @@ public partial class MainViewModel : ObservableObject
     });
 
     [RelayCommand]
+    private void AddIdRule() => DesignerIdRules.Add(new IdRule
+    {
+        TableKey = DesignerMainTable,
+        FieldName = DesignerMainIdField,
+        Mode = "AutoIncrement",
+        Step = 1
+    });
+
+    [RelayCommand]
+    private void AddFormulaRule() => DesignerFormulaRules.Add(new FormulaRule
+    {
+        TargetTable = DesignerMainTable,
+        TargetField = "Field",
+        Expression = "{activityName}"
+    });
+
+    [RelayCommand]
+    private void AddLockedField() => DesignerLockedFields.Add(new LockedFieldRow
+    {
+        TableKey = DesignerMainTable,
+        FieldName = "Field"
+    });
+
+    [RelayCommand]
     private void ImportExcel()
     {
         var dialog = new OpenFileDialog { Filter = "Excel files|*.xlsx;*.xlsm|All files|*.*" };
@@ -202,7 +268,10 @@ public partial class MainViewModel : ObservableObject
             var tasks = _excelImport.Import(dialog.FileName, _templates, selectedTemplate);
             Tasks.Clear();
             foreach (var task in tasks)
+            {
+                MergeUserInputs(task.Inputs);
                 Tasks.Add(task);
+            }
             Log($"已导入 Excel 任务：{tasks.Count} 条，模式：{(UseMixedTemplateMode ? "混合模板" : CurrentModeText)}");
         }
         catch (Exception ex)
@@ -214,12 +283,14 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void PreviewTasks()
     {
+        EnsureManualTaskForPreview();
+        ApplyUserInputsToTasks();
         AddedRows.Clear();
         AddedColumns.Clear();
         AddedTableViews.Clear();
         PatchPreviewText = string.Empty;
 
-        foreach (var task in Tasks)
+        foreach (var task in Tasks.OrderBy(t => t.Sequence))
         {
             _executor.Preview(task, _tables);
             foreach (var row in task.PreviewAddedRows)
@@ -234,6 +305,8 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ExecuteTasks()
     {
+        EnsureManualTaskForPreview();
+        ApplyUserInputsToTasks();
         AddedRows.Clear();
         AddedColumns.Clear();
         AddedTableViews.Clear();
@@ -244,7 +317,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var fragment in _tables.Values.SelectMany(t => t.PatchFragments))
             AppendPatchPreview(new[] { fragment });
         RefreshAddedColumns();
-        Log(ok ? "任务队列执行完成。" : "任务队列已因错误停止。");
+        Log(ok ? "任务队列执行完成。" : "任务队列已因错误停止，未写入本次新数据。");
     }
 
     [RelayCommand]
@@ -323,17 +396,12 @@ public partial class MainViewModel : ObservableObject
         DesignerMainTable = template.MainTable;
         DesignerMainIdField = template.MainIdField;
 
-        DesignerOperations.Clear();
-        foreach (var item in template.Operations)
-            DesignerOperations.Add(item);
-
-        DesignerExcelMappings.Clear();
-        foreach (var item in template.ExcelMappings)
-            DesignerExcelMappings.Add(item);
-
-        DesignerRelations.Clear();
-        foreach (var item in template.Relations)
-            DesignerRelations.Add(item);
+        DesignerOperations.ReplaceWith(template.Operations);
+        DesignerExcelMappings.ReplaceWith(template.ExcelMappings);
+        DesignerRelations.ReplaceWith(template.Relations);
+        DesignerIdRules.ReplaceWith(template.IdRules);
+        DesignerFormulaRules.ReplaceWith(template.FormulaRules);
+        RefreshManualInputs(template);
 
         DesignerDefaultValues.Clear();
         foreach (var (table, fields) in template.DefaultValues)
@@ -341,6 +409,20 @@ public partial class MainViewModel : ObservableObject
             foreach (var (field, value) in fields)
                 DesignerDefaultValues.Add(new TemplateDefaultValueRow { TableKey = table, FieldName = field, Value = value });
         }
+
+        DesignerLockedFields.Clear();
+        foreach (var (table, fields) in template.LockedFields)
+        {
+            foreach (var field in fields)
+                DesignerLockedFields.Add(new LockedFieldRow { TableKey = table, FieldName = field });
+        }
+
+        var patch = template.PatchOptions ?? new PatchTemplateOptions();
+        PatchMarkerFormat = patch.MarkerFormat;
+        PatchUseMarkerFirst = patch.UseMarkerFirst;
+        PatchAllowAppendRows = patch.AllowAppendRows;
+        PatchAllowDeleteRows = patch.AllowDeleteRows;
+        PatchAllowRenameNode = patch.AllowRenameNode;
 
         TemplateJsonText = _templateJson.Serialize(template);
     }
@@ -358,6 +440,8 @@ public partial class MainViewModel : ObservableObject
         template.Operations = DesignerOperations.ToList();
         template.ExcelMappings = DesignerExcelMappings.ToList();
         template.Relations = DesignerRelations.ToList();
+        template.IdRules = DesignerIdRules.ToList();
+        template.FormulaRules = DesignerFormulaRules.ToList();
         template.DefaultValues = DesignerDefaultValues
             .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
             .GroupBy(v => v.TableKey)
@@ -365,9 +449,26 @@ public partial class MainViewModel : ObservableObject
                 g => g.Key,
                 g => g.ToDictionary(v => v.FieldName, v => v.Value ?? string.Empty, StringComparer.Ordinal),
                 StringComparer.Ordinal);
+        template.LockedFields = DesignerLockedFields
+            .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
+            .GroupBy(v => v.TableKey)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(v => v.FieldName).Distinct(StringComparer.Ordinal).ToList(),
+                StringComparer.Ordinal);
+        template.PatchOptions = new PatchTemplateOptions
+        {
+            MarkerFormat = PatchMarkerFormat,
+            UseMarkerFirst = true,
+            FallbackToLineRange = false,
+            AllowAppendRows = PatchAllowAppendRows,
+            AllowDeleteRows = PatchAllowDeleteRows,
+            AllowRenameNode = PatchAllowRenameNode
+        };
 
         AddTemplate(template);
         TemplateJsonText = _templateJson.Serialize(template);
+        RefreshManualInputs(template);
     }
 
     private void SelectFirstTemplateByMode(string mode)
@@ -453,19 +554,20 @@ public partial class MainViewModel : ObservableObject
 
     private static void AddTableView(ObservableCollection<TableRowsDisplay> target, string tableKey, IEnumerable<string> preferredColumns, IEnumerable<XmlRow> rows)
     {
+        var rowList = rows.ToList();
         var view = new TableRowsDisplay
         {
             TableKey = tableKey,
-            Title = $"{tableKey} ({rows.Count()} 行)"
+            Title = $"{tableKey} ({rowList.Count} 行)"
         };
 
         var columns = preferredColumns.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.Ordinal).ToList();
-        foreach (var extra in rows.SelectMany(r => r.Fields.Keys).Where(c => !columns.Contains(c, StringComparer.Ordinal)))
+        foreach (var extra in rowList.SelectMany(r => r.Fields.Keys).Where(c => !columns.Contains(c, StringComparer.Ordinal)))
             columns.Add(extra);
 
         foreach (var column in columns)
             view.Columns.Add(column);
-        foreach (var row in rows)
+        foreach (var row in rowList)
             view.Rows.Add(row);
         target.Add(view);
     }
@@ -485,6 +587,89 @@ public partial class MainViewModel : ObservableObject
         PatchPreviewText = builder.ToString();
     }
 
+    private void ApplyUserInputsToTasks()
+    {
+        foreach (var task in Tasks)
+            MergeUserInputs(task.Inputs);
+    }
+
+    private Dictionary<string, string> BuildUserInputs()
+    {
+        var inputs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        MergeUserInputs(inputs);
+        foreach (var row in ManualInputs)
+        {
+            var key = string.IsNullOrWhiteSpace(row.InputKey) ? row.ExcelColumn : row.InputKey;
+            if (!string.IsNullOrWhiteSpace(key))
+                inputs[key] = row.Value ?? string.Empty;
+        }
+        return inputs;
+    }
+
+    private void MergeUserInputs(Dictionary<string, string> inputs)
+    {
+        if (!string.IsNullOrWhiteSpace(ActivityName))
+        {
+            inputs["activityName"] = ActivityName.Trim();
+            inputs["活动名称"] = ActivityName.Trim();
+            inputs["patchName"] = ActivityName.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(RewardRange))
+        {
+            inputs["rewardRange"] = RewardRange.Trim();
+            if (TryParseRewardRange(RewardRange, out var start, out var end))
+            {
+                inputs["rewardStart"] = start.ToString();
+                inputs["rewardEnd"] = end.ToString();
+            }
+        }
+    }
+
+    private void EnsureManualTaskForPreview()
+    {
+        if (Tasks.Count > 0)
+            return;
+
+        if (ManualInputs.Count == 0 && string.IsNullOrWhiteSpace(ActivityName) && string.IsNullOrWhiteSpace(RewardRange))
+            return;
+
+        AddManualTask();
+    }
+
+    private void RefreshManualInputs(TaskTemplate template)
+    {
+        var oldValues = ManualInputs.ToDictionary(i => i.InputKey, i => i.Value, StringComparer.OrdinalIgnoreCase);
+        ManualInputs.Clear();
+
+        foreach (var mapping in template.ExcelMappings
+                     .Where(m => !string.IsNullOrWhiteSpace(m.InputKey) || !string.IsNullOrWhiteSpace(m.ExcelColumn))
+                     .GroupBy(m => string.IsNullOrWhiteSpace(m.InputKey) ? m.ExcelColumn : m.InputKey, StringComparer.OrdinalIgnoreCase)
+                     .Select(g => g.First()))
+        {
+            var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
+            ManualInputs.Add(new ManualInputRow
+            {
+                InputKey = key,
+                ExcelColumn = mapping.ExcelColumn,
+                TargetTable = mapping.TargetTable,
+                TargetField = mapping.TargetField,
+                Required = mapping.Required,
+                Value = oldValues.GetValueOrDefault(key, string.Empty)
+            });
+        }
+    }
+
+    private static bool TryParseRewardRange(string raw, out int start, out int end)
+    {
+        start = 0;
+        end = 0;
+        var parts = raw.Replace('～', '~').Replace('-', '~').Split('~', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 2 || !int.TryParse(parts[0], out start) || !int.TryParse(parts[1], out end))
+            return false;
+        return true;
+    }
+
     private void Log(string message)
     {
         Logs.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
@@ -500,4 +685,14 @@ public partial class MainViewModel : ObservableObject
         TemplateName = "空模板",
         Mode = "Add"
     };
+}
+
+internal static class ObservableCollectionExtensions
+{
+    public static void ReplaceWith<T>(this ObservableCollection<T> collection, IEnumerable<T> items)
+    {
+        collection.Clear();
+        foreach (var item in items)
+            collection.Add(item);
+    }
 }

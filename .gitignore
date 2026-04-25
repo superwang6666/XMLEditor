@@ -4,6 +4,8 @@ obj/
 
 # Local .NET CLI state used by this workspace
 .dotnet_home/
+.verify_build/
+.verify_obj/
 
 # Visual Studio / Rider / VS Code local state
 .vs/
