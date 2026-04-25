@@ -1,4 +1,5 @@
 using GameDataEditor.Core.Models;
+using System.Text;
 
 namespace GameDataEditor.Core.Services;
 
@@ -43,7 +44,7 @@ public class PatchService
     public bool HasPatchBlock(string filePath, string patchName)
     {
         var hasBegin = false;
-        foreach (var line in File.ReadLines(filePath))
+        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
         {
             if (!hasBegin && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))
             {
@@ -62,7 +63,7 @@ public class PatchService
     {
         var stack = new Stack<string>();
         var lineNumber = 0;
-        foreach (var line in File.ReadLines(filePath))
+        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
         {
             lineNumber++;
             var begin = ExtractMarkerName(line, "BEGIN_PATCH");
@@ -99,7 +100,7 @@ public class PatchService
         var inside = false;
         var lineNumber = 0;
 
-        foreach (var line in File.ReadLines(filePath))
+        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
         {
             lineNumber++;
             if (!inside && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))

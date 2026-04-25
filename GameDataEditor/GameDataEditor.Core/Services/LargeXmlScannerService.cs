@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Text;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -81,7 +82,7 @@ public class LargeXmlScannerService
     private XmlTable ScanByLine(string filePath, string? tableKey, int previewLimit, int headerScanLimit, List<string> uniqueFields, List<string> idFields)
     {
         var table = CreateTable(filePath, tableKey, uniqueFields, idFields);
-        foreach (var line in File.ReadLines(filePath))
+        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
         {
             if (!_lineParser.TryParse(line, out var row))
                 continue;

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -18,7 +19,7 @@ public class TableDetectService
         if (!File.Exists(path))
             return new TableDetectService(DefaultRules());
 
-        var config = JsonSerializer.Deserialize<TableDetectConfig>(File.ReadAllText(path), JsonOptions()) ?? new();
+        var config = JsonSerializer.Deserialize<TableDetectConfig>(File.ReadAllText(path, Encoding.UTF8), JsonOptions()) ?? new();
         return new TableDetectService(config.TableDetectRules.Count == 0 ? DefaultRules() : config.TableDetectRules);
     }
 

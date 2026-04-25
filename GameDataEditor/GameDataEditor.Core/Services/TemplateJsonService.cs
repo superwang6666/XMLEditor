@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using GameDataEditor.Core.Models;
 
@@ -9,10 +10,11 @@ public class TemplateJsonService
     {
         PropertyNameCaseInsensitive = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public TaskTemplate Load(string path) => Deserialize(File.ReadAllText(path));
+    public TaskTemplate Load(string path) => Deserialize(File.ReadAllText(path, System.Text.Encoding.UTF8));
 
     public List<TaskTemplate> LoadFolder(string folder)
     {
@@ -28,7 +30,7 @@ public class TemplateJsonService
     public void Save(TaskTemplate template, string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, Serialize(template));
+        File.WriteAllText(path, Serialize(template), System.Text.Encoding.UTF8);
     }
 
     public TaskTemplate Deserialize(string json) =>
