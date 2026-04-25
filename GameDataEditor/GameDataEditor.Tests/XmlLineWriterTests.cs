@@ -43,4 +43,22 @@ public class XmlLineWriterTests
         Assert.True(File.Exists(Path.Combine(output, "activity_A_patch.xml")));
         Assert.True(File.Exists(Path.Combine(output, "activity_B_patch.xml")));
     }
+
+    [Fact]
+    public void Delete_patch_exports_empty_marker_block()
+    {
+        var output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "delete.xml");
+        var fragment = new PatchFragment
+        {
+            TableKey = "activity",
+            PatchName = "活动_奖励",
+            IsDelete = true,
+            Rows = [new XmlRow { NodeName = "Activity", Fields = { ["ID"] = "1" } }]
+        };
+
+        new XmlLineWriterService().ExportPatchFragment(fragment, ["ID"], output);
+
+        var lines = File.ReadAllLines(output);
+        Assert.Equal(["<!-- BEGIN_PATCH 活动_奖励 -->", "<!-- END_PATCH 活动_奖励 -->"], lines);
+    }
 }

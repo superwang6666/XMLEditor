@@ -88,4 +88,41 @@ public class PatchServiceTests
         Assert.False(ok);
         Assert.Contains("END_PATCH", error);
     }
+
+    [Fact]
+    public void Builds_delete_patch_when_template_allows_it()
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllLines(path, ["<!-- BEGIN_PATCH 活动_奖励 -->", "<Activity ID=\"1\" Reward=\"A\"/>", "<!-- END_PATCH 活动_奖励 -->"]);
+        var table = new XmlTable { TableKey = "activity", FilePath = path };
+        var task = new GenerationTask
+        {
+            Template = new TaskTemplate { PatchOptions = new PatchTemplateOptions { AllowDeleteRows = true } },
+            Inputs = new() { ["patchName"] = "活动_奖励", ["patchModule"] = string.Empty }
+        };
+        var op = new TableOperationRule { TableKey = "activity" };
+
+        var fragment = new PatchService().BuildDeletePatchFragment(table, task, op);
+
+        Assert.True(fragment.IsDelete);
+        Assert.Empty(fragment.Rows);
+        Assert.Equal(2, fragment.SourceStartLine);
+        Assert.Equal(2, fragment.SourceEndLine);
+    }
+
+    [Fact]
+    public void Rejects_delete_patch_when_template_disallows_it()
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllLines(path, ["<!-- BEGIN_PATCH 活动_奖励 -->", "<Activity ID=\"1\" Reward=\"A\"/>", "<!-- END_PATCH 活动_奖励 -->"]);
+        var table = new XmlTable { TableKey = "activity", FilePath = path };
+        var task = new GenerationTask
+        {
+            Template = new TaskTemplate { PatchOptions = new PatchTemplateOptions { AllowDeleteRows = false } },
+            Inputs = new() { ["patchName"] = "活动_奖励", ["patchModule"] = string.Empty }
+        };
+        var op = new TableOperationRule { TableKey = "activity" };
+
+        Assert.Throws<InvalidOperationException>(() => new PatchService().BuildDeletePatchFragment(table, task, op));
+    }
 }

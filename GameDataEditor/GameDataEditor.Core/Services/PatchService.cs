@@ -10,14 +10,7 @@ public class PatchService
     public PatchFragment BuildPatchFragment(XmlTable table, GenerationTask task, TableOperationRule operation)
     {
         var patchName = PatchNameResolver.Resolve(task, operation);
-        var rows = LocateRows(table.FilePath, patchName);
-        if (rows.Count == 0 && task.Template?.PatchOptions?.FallbackToLineRange == true)
-        {
-            var start = ResolveLineInput(task, operation.StartLineInputKey, "startLine");
-            var end = ResolveLineInput(task, operation.EndLineInputKey, "endLine");
-            if (start.HasValue && end.HasValue)
-                rows = LocateByLineRange(table.FilePath, start.Value, end.Value);
-        }
+        var rows = LocatePatchRows(table, task, operation, patchName);
 
         if (rows.Count == 0)
             throw new InvalidOperationException($"找不到 Patch 标签区块：{patchName}（表 {table.TableKey}）。");
@@ -46,6 +39,26 @@ public class PatchService
             TableKey = table.TableKey,
             PatchName = patchName,
             Rows = rowsToAppend.ToList()
+        };
+    }
+
+    public PatchFragment BuildDeletePatchFragment(XmlTable table, GenerationTask task, TableOperationRule operation)
+    {
+        if (task.Template?.PatchOptions?.AllowDeleteRows != true)
+            throw new InvalidOperationException($"模板不允许删除 Patch 行：{table.TableKey}");
+
+        var patchName = PatchNameResolver.Resolve(task, operation);
+        var rows = LocatePatchRows(table, task, operation, patchName);
+        if (rows.Count == 0)
+            throw new InvalidOperationException($"找不到 Patch 标签区块：{patchName}（表 {table.TableKey}）");
+
+        return new PatchFragment
+        {
+            TableKey = table.TableKey,
+            PatchName = patchName,
+            SourceStartLine = rows.Min(r => r.SourceLineNumber),
+            SourceEndLine = rows.Max(r => r.SourceLineNumber),
+            IsDelete = true
         };
     }
 
@@ -96,6 +109,20 @@ public class PatchService
                 row.SourceTableKey = Path.GetFileNameWithoutExtension(filePath);
                 rows.Add(row);
             }
+        }
+
+        return rows;
+    }
+
+    private List<XmlRow> LocatePatchRows(XmlTable table, GenerationTask task, TableOperationRule operation, string patchName)
+    {
+        var rows = LocateRows(table.FilePath, patchName);
+        if (rows.Count == 0 && task.Template?.PatchOptions?.FallbackToLineRange == true)
+        {
+            var start = ResolveLineInput(task, operation.StartLineInputKey, "startLine");
+            var end = ResolveLineInput(task, operation.EndLineInputKey, "endLine");
+            if (start.HasValue && end.HasValue)
+                rows = LocateByLineRange(table.FilePath, start.Value, end.Value);
         }
 
         return rows;
