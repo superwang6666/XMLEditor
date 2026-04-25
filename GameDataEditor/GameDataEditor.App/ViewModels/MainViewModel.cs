@@ -44,6 +44,7 @@ public partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentMode))]
     [NotifyPropertyChangedFor(nameof(CurrentModeText))]
     [NotifyPropertyChangedFor(nameof(CurrentModeHelp))]
+    [NotifyPropertyChangedFor(nameof(ModeCycleButtonText))]
     private string selectedTemplateId = "title";
 
     [ObservableProperty] private string designerTemplateId = string.Empty;
@@ -74,6 +75,8 @@ public partial class MainViewModel : ObservableObject
         _ => "新增制作模式"
     };
 
+    public string ModeCycleButtonText => $"切换模式：{CurrentModeText}";
+
     public string CurrentModeHelp => CurrentMode switch
     {
         "Modify" => "用于修改活动或已有配置。必须通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
@@ -89,9 +92,19 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedTemplateIdChanged(string value)
     {
         LoadDesignerFromSelectedTemplate();
-        OnPropertyChanged(nameof(CurrentMode));
-        OnPropertyChanged(nameof(CurrentModeText));
-        OnPropertyChanged(nameof(CurrentModeHelp));
+        NotifyModeProperties();
+    }
+
+    [RelayCommand]
+    private void CycleMode()
+    {
+        var nextMode = CurrentMode switch
+        {
+            "Add" => "Modify",
+            "Modify" => "Mixed",
+            _ => "Add"
+        };
+        SelectFirstTemplateByMode(nextMode);
     }
 
     [RelayCommand]
@@ -102,6 +115,17 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void SwitchToMixedMode() => SelectFirstTemplateByMode("Mixed");
+
+    [RelayCommand]
+    private void RemoveTask(GenerationTask? task)
+    {
+        if (task is null)
+            return;
+
+        Tasks.Remove(task);
+        ResequenceTasks();
+        Log($"已关闭任务：{task.TaskName}");
+    }
 
     [RelayCommand]
     private void ImportXml()
@@ -174,7 +198,6 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var inputs = BuildUserInputs();
         var missing = ManualInputs.Where(i => i.Required && string.IsNullOrWhiteSpace(i.Value)).Select(i => i.InputKey).ToList();
         if (missing.Count > 0)
         {
@@ -182,15 +205,16 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        Tasks.Add(new GenerationTask
+        var task = new GenerationTask
         {
             Sequence = Tasks.Count + 1,
             TemplateId = template.TemplateId,
             Template = template,
             TaskName = string.IsNullOrWhiteSpace(ActivityName) ? $"{template.TemplateName}-{Tasks.Count + 1}" : ActivityName.Trim(),
-            Inputs = inputs
-        });
-        Log($"已添加手动任务：{Tasks.Last().TaskName}");
+            Inputs = BuildUserInputs()
+        };
+        Tasks.Add(task);
+        Log($"已添加任务：{task.TaskName}");
     }
 
     [RelayCommand]
@@ -469,6 +493,7 @@ public partial class MainViewModel : ObservableObject
         AddTemplate(template);
         TemplateJsonText = _templateJson.Serialize(template);
         RefreshManualInputs(template);
+        NotifyModeProperties();
     }
 
     private void SelectFirstTemplateByMode(string mode)
@@ -658,6 +683,20 @@ public partial class MainViewModel : ObservableObject
                 Value = oldValues.GetValueOrDefault(key, string.Empty)
             });
         }
+    }
+
+    private void ResequenceTasks()
+    {
+        for (var i = 0; i < Tasks.Count; i++)
+            Tasks[i].Sequence = i + 1;
+    }
+
+    private void NotifyModeProperties()
+    {
+        OnPropertyChanged(nameof(CurrentMode));
+        OnPropertyChanged(nameof(CurrentModeText));
+        OnPropertyChanged(nameof(CurrentModeHelp));
+        OnPropertyChanged(nameof(ModeCycleButtonText));
     }
 
     private static bool TryParseRewardRange(string raw, out int start, out int end)

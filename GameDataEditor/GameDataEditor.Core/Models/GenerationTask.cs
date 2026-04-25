@@ -7,6 +7,7 @@ public class GenerationTask
     public string TaskName { get; set; } = string.Empty;
     public string TemplateId { get; set; } = string.Empty;
     public TaskTemplate? Template { get; set; }
+    public string TemplateName => string.IsNullOrWhiteSpace(Template?.TemplateName) ? TemplateId : Template.TemplateName;
     public Dictionary<string, string> Inputs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Enums.TaskStatus Status { get; set; } = Enums.TaskStatus.Pending;
     public List<XmlRow> PreviewAddedRows { get; set; } = new();

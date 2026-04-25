@@ -61,10 +61,20 @@
                         <DataGrid ItemsSource="{Binding Tasks}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding Sequence}" Width="45"/>
-                                <DataGridTextColumn Header="模板" Binding="{Binding TemplateId}" Width="120"/>
-                                <DataGridTextColumn Header="名称" Binding="{Binding TaskName}" Width="*"/>
+                                <DataGridTextColumn Header="模板" Binding="{Binding TemplateName}" Width="160"/>
                                 <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="90"/>
-                                <DataGridTextColumn Header="错误" Binding="{Binding Error}" Width="220"/>
+                                <DataGridTextColumn Header="错误" Binding="{Binding Error}" Width="*"/>
+                                <DataGridTemplateColumn Header="关闭" Width="64">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="×"
+                                                    Padding="8,2"
+                                                    Margin="0"
+                                                    Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </GroupBox>
@@ -80,21 +90,16 @@
                         <RowDefinition Height="42"/>
                     </Grid.RowDefinitions>
 
-                    <GroupBox Header="制作模式">
+                    <GroupBox Header="当前模式">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="210"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="150"/>
                             </Grid.ColumnDefinitions>
-                            <Button Content="新增制作" Command="{Binding SwitchToAddModeCommand}" FontSize="16" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                            <Button Content="{Binding ModeCycleButtonText}" Command="{Binding CycleModeCommand}" FontSize="15" FontWeight="SemiBold"/>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                 <TextBlock Text="{Binding CurrentModeText}" FontSize="18" FontWeight="SemiBold" Foreground="#172033"/>
                                 <TextBlock Text="{Binding CurrentModeHelp}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#516070"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <Button Content="修改模式" Command="{Binding SwitchToModifyModeCommand}" Margin="0,0,0,6"/>
-                                <Button Content="混合模式" Command="{Binding SwitchToMixedModeCommand}"/>
                             </StackPanel>
                         </Grid>
                     </GroupBox>
