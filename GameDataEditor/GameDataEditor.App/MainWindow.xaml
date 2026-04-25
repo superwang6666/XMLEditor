@@ -36,11 +36,9 @@
                         <ColumnDefinition Width="230"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-
                     <GroupBox Header="XML 文件">
                         <ListBox ItemsSource="{Binding XmlFiles}" DisplayMemberPath="DisplayName"/>
                     </GroupBox>
-
                     <GroupBox Header="活动输入" Grid.Column="1" Margin="12,0,0,0">
                         <Grid Margin="4">
                             <Grid.RowDefinitions>
@@ -56,7 +54,6 @@
                             </StackPanel>
                         </Grid>
                     </GroupBox>
-
                     <GroupBox Header="制作任务队列" Grid.Column="2" Margin="12,0,0,0">
                         <DataGrid ItemsSource="{Binding Tasks}">
                             <DataGrid.Columns>
@@ -67,9 +64,7 @@
                                 <DataGridTemplateColumn Header="关闭" Width="64">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="×"
-                                                    Padding="8,2"
-                                                    Margin="0"
+                                            <Button Content="X" Padding="8,2" Margin="0"
                                                     Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     CommandParameter="{Binding}"/>
                                         </DataTemplate>
@@ -129,7 +124,6 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="模板 ID" VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1" Text="{Binding DesignerTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
@@ -151,10 +145,15 @@
                         </TabItem>
 
                         <TabItem Header="快速填表">
-                            <DockPanel Margin="8">
-                                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="#516070" TextWrapping="Wrap"
-                                           Text="这里会按当前模板的 Excel 映射自动列出可填写字段。填完后点“添加任务”或直接点“预览结果”，右侧会显示将生成的 XML 行。"/>
-                                <DataGrid ItemsSource="{Binding ManualInputs}" AutoGenerateColumns="False" IsReadOnly="False">
+                            <Grid Margin="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="170"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Foreground="#516070" TextWrapping="Wrap"
+                                           Text="按当前模板的 Excel 映射填写字段。下方参考样例会显示已导入 XML 中类似行的原始样式。"/>
+                                <DataGrid Grid.Row="1" Margin="0,8,0,8" ItemsSource="{Binding ManualInputs}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="输入 Key" Binding="{Binding InputKey}" Width="120" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="值" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
@@ -163,7 +162,11 @@
                                         <DataGridTextColumn Header="目标字段" Binding="{Binding TargetField}" Width="110" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                            </DockPanel>
+                                <GroupBox Grid.Row="2" Header="参考样例">
+                                    <TextBox Text="{Binding ReferencePreviewText}" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
+                                             IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                                </GroupBox>
+                            </Grid>
                         </TabItem>
 
                         <TabItem Header="多表操作">

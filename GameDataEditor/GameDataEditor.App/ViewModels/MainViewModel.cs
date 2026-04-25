@@ -56,6 +56,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string designerMainIdField = "ID";
     [ObservableProperty] private string templateJsonText = string.Empty;
     [ObservableProperty] private string patchPreviewText = string.Empty;
+    [ObservableProperty] private string referencePreviewText = "导入 XML 后，这里会显示当前模板相关表的参考样例行。";
     [ObservableProperty] private string statusText = "新增制作模式就绪";
     [ObservableProperty] private bool useMixedTemplateMode;
     [ObservableProperty] private string activityName = string.Empty;
@@ -106,15 +107,6 @@ public partial class MainViewModel : ObservableObject
         };
         SelectFirstTemplateByMode(nextMode);
     }
-
-    [RelayCommand]
-    private void SwitchToAddMode() => SelectFirstTemplateByMode("Add");
-
-    [RelayCommand]
-    private void SwitchToModifyMode() => SelectFirstTemplateByMode("Modify");
-
-    [RelayCommand]
-    private void SwitchToMixedMode() => SelectFirstTemplateByMode("Mixed");
 
     [RelayCommand]
     private void RemoveTask(GenerationTask? task)
@@ -314,9 +306,16 @@ public partial class MainViewModel : ObservableObject
         AddedTableViews.Clear();
         PatchPreviewText = string.Empty;
 
+        if (Tasks.Count == 0)
+        {
+            Log("没有可预览的任务。请先快速填表并添加任务，或导入 Excel。");
+            return;
+        }
+
         foreach (var task in Tasks.OrderBy(t => t.Sequence))
         {
-            _executor.Preview(task, _tables);
+            var messages = _executor.Preview(task, _tables);
+            LogTaskMessages(task, messages);
             foreach (var row in task.PreviewAddedRows)
                 AddedRows.Add(row);
             AppendPatchPreview(task.PreviewPatchFragments);
@@ -324,6 +323,8 @@ public partial class MainViewModel : ObservableObject
 
         RefreshAddedColumns();
         Log($"预览完成：新增 {AddedRows.Count} 行，Patch {Tasks.Sum(t => t.PreviewPatchFragments.Count)} 个。");
+        if (AddedRows.Count == 0 && Tasks.All(t => t.PreviewPatchFragments.Count == 0))
+            Log("预览没有生成任何行。请检查 XML 是否导入、模板参与表是否匹配、快速填表必填项是否完整。");
     }
 
     [RelayCommand]
@@ -335,7 +336,16 @@ public partial class MainViewModel : ObservableObject
         AddedColumns.Clear();
         AddedTableViews.Clear();
         PatchPreviewText = string.Empty;
+
+        if (Tasks.Count == 0)
+        {
+            Log("没有可执行的任务。请先快速填表并添加任务，或导入 Excel。");
+            return;
+        }
+
         var ok = _executor.Execute(Tasks, _tables, Log);
+        foreach (var task in Tasks)
+            LogTaskMessages(task, task.Messages);
         foreach (var row in _tables.Values.SelectMany(t => t.AddedRows))
             AddedRows.Add(row);
         foreach (var fragment in _tables.Values.SelectMany(t => t.PatchFragments))
@@ -365,6 +375,7 @@ public partial class MainViewModel : ObservableObject
                 UpsertTableDisplay(table);
                 RefreshAvailableTables();
                 RefreshPreviewRows();
+                RefreshReferencePreview();
                 Log($"已加载 {table.FileName}，识别为 {table.TableKey}，共 {table.RowCount} 行。");
             }
             catch (Exception ex)
@@ -449,6 +460,7 @@ public partial class MainViewModel : ObservableObject
         PatchAllowRenameNode = patch.AllowRenameNode;
 
         TemplateJsonText = _templateJson.Serialize(template);
+        RefreshReferencePreview();
     }
 
     private void ApplyDesignerToTemplate()
@@ -493,6 +505,7 @@ public partial class MainViewModel : ObservableObject
         AddTemplate(template);
         TemplateJsonText = _templateJson.Serialize(template);
         RefreshManualInputs(template);
+        RefreshReferencePreview();
         NotifyModeProperties();
     }
 
@@ -575,6 +588,51 @@ public partial class MainViewModel : ObservableObject
             var table = _tables.GetValueOrDefault(group.Key);
             AddTableView(AddedTableViews, group.Key, table?.Headers ?? columns, group.ToList());
         }
+    }
+
+    private void RefreshReferencePreview()
+    {
+        var template = GetSelectedTemplate();
+        if (template is null)
+        {
+            ReferencePreviewText = "请选择模板。";
+            return;
+        }
+
+        var tableKeys = template.Operations.Select(o => o.TableKey)
+            .Concat(template.RequiredTables)
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (tableKeys.Count == 0)
+        {
+            ReferencePreviewText = "当前模板没有配置参与表。";
+            return;
+        }
+
+        var builder = new StringBuilder();
+        foreach (var tableKey in tableKeys)
+        {
+            if (!_tables.TryGetValue(tableKey, out var table))
+            {
+                builder.AppendLine($"[{tableKey}] 未导入 XML，暂无参考样例。");
+                continue;
+            }
+
+            var row = table.PreviewRows.LastOrDefault();
+            if (row is null)
+            {
+                builder.AppendLine($"[{tableKey}] 没有抽样行。");
+                continue;
+            }
+
+            builder.AppendLine($"[{tableKey}] 参考样例（导入抽样中的最后一行）");
+            builder.AppendLine(_writer.BuildElementLine(row, table.Headers));
+            builder.AppendLine();
+        }
+
+        ReferencePreviewText = builder.ToString().Trim();
     }
 
     private static void AddTableView(ObservableCollection<TableRowsDisplay> target, string tableKey, IEnumerable<string> preferredColumns, IEnumerable<XmlRow> rows)
@@ -683,6 +741,19 @@ public partial class MainViewModel : ObservableObject
                 Value = oldValues.GetValueOrDefault(key, string.Empty)
             });
         }
+    }
+
+    private void LogTaskMessages(GenerationTask task, IEnumerable<ValidationMessage> messages)
+    {
+        foreach (var message in messages)
+        {
+            var location = string.Join(".", new[] { message.TableKey, message.FieldName }.Where(v => !string.IsNullOrWhiteSpace(v)));
+            var suffix = string.IsNullOrWhiteSpace(location) ? string.Empty : $" [{location}]";
+            Log($"{message.Level} 任务#{task.Sequence} {task.TemplateName}{suffix}: {message.Message}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(task.Error) && !messages.Any(m => m.Level == "Error"))
+            Log($"Error 任务#{task.Sequence} {task.TemplateName}: {task.Error}");
     }
 
     private void ResequenceTasks()
