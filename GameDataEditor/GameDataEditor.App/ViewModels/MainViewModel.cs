@@ -141,6 +141,27 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void NewTemplate()
+    {
+        var tableKeys = AvailableTables.ToList();
+        var idBase = $"custom_{DateTime.Now:yyyyMMdd_HHmmss}";
+        var template = new TaskTemplate
+        {
+            TemplateId = idBase,
+            TemplateName = "新建模板",
+            Description = "从空白模板开始配置",
+            Mode = TemplateMode.Add,
+            RequiredTables = tableKeys,
+            MainTable = tableKeys.FirstOrDefault() ?? string.Empty,
+            MainIdField = "ID",
+            PatchOptions = new PatchTemplateOptions()
+        };
+
+        AddTemplate(template);
+        Log($"已新建模板：{template.TemplateId}。可以直接编辑后点击“保存模板”。");
+    }
+
+    [RelayCommand]
     private void SaveTemplate()
     {
         ApplyDesignerToTemplate();
