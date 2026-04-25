@@ -40,7 +40,8 @@ public class XmlLineWriterService
     {
         Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
         var lines = new List<string> { fragment.BeginMarker };
-        lines.AddRange(fragment.Rows.Select(row => BuildElementLine(row, headers)));
+        if (!fragment.IsDelete)
+            lines.AddRange(fragment.Rows.Select(row => BuildElementLine(row, headers)));
         lines.Add(fragment.EndMarker);
         File.WriteAllLines(outputPath, lines, Encoding.UTF8);
     }
@@ -55,7 +56,7 @@ public class XmlLineWriterService
 
             foreach (var fragment in table.PatchFragments)
                 ExportPatchFragment(fragment, table.Headers,
-                    Path.Combine(outputFolder, $"{table.TableKey}_{SanitizeFileName(fragment.PatchName)}_patch.xml"));
+                    Path.Combine(outputFolder, $"{table.TableKey}_{SanitizeFileName(fragment.PatchName)}_{(fragment.IsDelete ? "delete" : "patch")}.xml"));
         }
     }
 

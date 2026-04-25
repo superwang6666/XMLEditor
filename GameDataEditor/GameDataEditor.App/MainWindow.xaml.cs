@@ -1,10 +1,11 @@
 using System.Windows;
 using System.Windows.Input;
 using GameDataEditor.App.ViewModels;
+using Wpf.Ui.Controls;
 
 namespace GameDataEditor.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel = new();
 

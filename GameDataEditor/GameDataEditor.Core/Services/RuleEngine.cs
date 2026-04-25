@@ -39,7 +39,6 @@ public class RuleEngine
                 ApplyExcelMappings(task.Template, task.Inputs, op.TableKey, row);
                 ApplyLoop(op, task.Inputs, index, row);
                 ApplyIdRules(task.Template, op, table, row, idGenerateService);
-                ApplyFormulaRules(task.Template, task.Inputs, row, op.TableKey, generatedByTable);
                 EnsureHeaders(table, row);
 
                 if (!generatedByTable.TryGetValue(op.TableKey, out var rows))
@@ -48,7 +47,9 @@ public class RuleEngine
             }
         }
 
-        _relationService.Apply(task.Template, generatedByTable, task.Inputs);
+        _relationService.Apply(task.Template, generatedByTable, tables, idGenerateService, task.Inputs);
+        foreach (var row in generatedByTable.Values.SelectMany(r => r))
+            ApplyFormulaRules(task.Template, task.Inputs, row, row.SourceTableKey, generatedByTable);
         return generatedByTable.Values.SelectMany(r => r).ToList();
     }
 

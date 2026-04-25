@@ -5,7 +5,12 @@ namespace GameDataEditor.Core.Services;
 
 public class RelationService
 {
-    public void Apply(TaskTemplate template, Dictionary<string, List<XmlRow>> generatedByTable, Dictionary<string, string>? inputs = null)
+    public void Apply(
+        TaskTemplate template,
+        Dictionary<string, List<XmlRow>> generatedByTable,
+        Dictionary<string, XmlTable> tables,
+        IdGenerateService idGenerateService,
+        Dictionary<string, string>? inputs = null)
     {
         foreach (var relation in template.Relations)
         {
@@ -16,14 +21,21 @@ public class RelationService
 
             foreach (var target in targets)
             {
-                var value = ResolveValue(relation, generatedByTable, target, inputs ?? new Dictionary<string, string>());
+                var value = ResolveValue(relation, generatedByTable, tables, target, idGenerateService, template, inputs ?? new Dictionary<string, string>());
                 if (value is not null && !string.IsNullOrWhiteSpace(relation.TargetField))
                     target.Set(relation.TargetField, value);
             }
         }
     }
 
-    private static string? ResolveValue(RelationRule relation, Dictionary<string, List<XmlRow>> rows, XmlRow target, Dictionary<string, string> inputs)
+    private static string? ResolveValue(
+        RelationRule relation,
+        Dictionary<string, List<XmlRow>> rows,
+        Dictionary<string, XmlTable> tables,
+        XmlRow target,
+        IdGenerateService idGenerateService,
+        TaskTemplate template,
+        Dictionary<string, string> inputs)
     {
         return relation.RuleType switch
         {
@@ -32,10 +44,21 @@ public class RelationService
             RuleType.Formula => TokenSubstitutor.Apply(relation.Expression ?? string.Empty, inputs, target, rows),
             RuleType.Multiplier => Multiply(GetSourceValue(relation, rows), relation.Multiplier),
             RuleType.Concat => Concat(relation, rows, target, inputs),
-            // TODO: full AutoId requires IdGenerateService injection; treat as Copy for now
-            RuleType.AutoId => GetSourceValue(relation, rows),
+            RuleType.AutoId => NextId(relation, tables, idGenerateService, template),
             _ => GetSourceValue(relation, rows)
         };
+    }
+
+    private static string NextId(RelationRule relation, Dictionary<string, XmlTable> tables, IdGenerateService idGenerateService, TaskTemplate template)
+    {
+        if (!tables.TryGetValue(relation.TargetTable, out var table))
+            return string.Empty;
+
+        var field = !string.IsNullOrWhiteSpace(relation.TargetField)
+            ? relation.TargetField
+            : !string.IsNullOrWhiteSpace(relation.SourceField) ? relation.SourceField : "ID";
+        var rule = template.IdRules.FirstOrDefault(r => r.TableKey == relation.TargetTable && r.FieldName == field);
+        return idGenerateService.Next(table, field, rule?.Step ?? 1, rule is { StartValue: > 0 } ? rule.StartValue : null).ToString();
     }
 
     private static string GetSourceValue(RelationRule relation, Dictionary<string, List<XmlRow>> rows)

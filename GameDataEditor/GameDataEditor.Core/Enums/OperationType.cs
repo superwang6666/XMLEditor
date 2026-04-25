@@ -4,5 +4,6 @@ public enum OperationType
 {
     Add,
     Modify,
-    AppendInPatch
+    AppendInPatch,
+    Delete
 }

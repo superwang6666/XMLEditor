@@ -51,10 +51,16 @@ public class ValidationService
                 messages.Add(Error($"Property 格式错误：{error}", task.TaskId, fieldName: propertyInput.Key));
         }
 
-        foreach (var op in task.Template.Operations.Where(o => o.OperationType is OperationType.Modify or OperationType.AppendInPatch))
+        foreach (var op in task.Template.Operations.Where(o => o.OperationType is OperationType.Modify or OperationType.AppendInPatch or OperationType.Delete))
         {
             if (!tables.TryGetValue(op.TableKey, out var table))
                 continue;
+
+            if (op.OperationType == OperationType.Delete && task.Template.PatchOptions?.AllowDeleteRows != true)
+            {
+                messages.Add(Error("模板未允许删除 Patch 行。", task.TaskId, op.TableKey));
+                continue;
+            }
 
             if (!_patchService.HasBalancedPatchMarkers(table.FilePath, out var error))
                 messages.Add(Error(error, task.TaskId, op.TableKey));

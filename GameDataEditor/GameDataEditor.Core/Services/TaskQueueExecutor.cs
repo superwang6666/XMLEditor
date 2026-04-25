@@ -46,6 +46,12 @@ public class TaskQueueExecutor
                     task.PreviewPatchFragments.Add(_patchService.BuildPatchFragment(table, task, op));
             }
 
+            foreach (var op in task.Template.Operations.Where(o => o.OperationType == OperationType.Delete))
+            {
+                if (tables.TryGetValue(op.TableKey, out var table))
+                    task.PreviewPatchFragments.Add(_patchService.BuildDeletePatchFragment(table, task, op));
+            }
+
             foreach (var op in task.Template.Operations.Where(o => o.OperationType == OperationType.AppendInPatch))
             {
                 if (!tables.TryGetValue(op.TableKey, out var table))
@@ -114,6 +120,28 @@ public class TaskQueueExecutor
             }
 
             task.Status = TaskStatus.Completed;
+        }
+
+        return true;
+    }
+
+    public bool PreviewQueue(IEnumerable<GenerationTask> tasks, Dictionary<string, XmlTable> tables, Action<string>? log = null)
+    {
+        var orderedTasks = tasks.OrderBy(t => t.Sequence).ToList();
+        var tempTables = CloneTables(tables);
+
+        foreach (var task in orderedTasks)
+        {
+            log?.Invoke($"预览任务 {task.Sequence}: {task.TaskName}");
+            var messages = Preview(task, tempTables);
+            if (messages.Any(m => m.Level == "Error"))
+            {
+                log?.Invoke($"任务预览失败，后续任务未预览：{task.Error}");
+                task.Status = TaskStatus.Failed;
+                return false;
+            }
+
+            StageTaskResult(task, tempTables, includePatchRowsInAddedRows: true);
         }
 
         return true;

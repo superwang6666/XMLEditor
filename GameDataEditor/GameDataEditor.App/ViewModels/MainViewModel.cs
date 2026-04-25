@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
     private TableDetectService _tableDetect = new(TableDetectService.DefaultRules());
     private readonly Dictionary<string, XmlTable> _tables = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TaskTemplate> _templates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _templateFilePaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressTemplateXmlLoad;
 
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
@@ -141,7 +142,7 @@ public partial class MainViewModel : ObservableObject
             return;
 
         foreach (var file in dialog.FileNames)
-            AddTemplate(_templateJson.Load(file));
+            AddTemplate(_templateJson.Load(file), file);
     }
 
     [RelayCommand]
@@ -166,7 +167,9 @@ public partial class MainViewModel : ObservableObject
 
         var deletedId = template.TemplateId;
         var deletedName = template.TemplateName;
+        var deletedPath = _templateFilePaths.GetValueOrDefault(deletedId);
         RemoveTemplate(deletedId);
+        DeleteUserTemplateFile(deletedId, deletedPath);
 
         if (Templates.Count > 0)
         {
@@ -202,6 +205,7 @@ public partial class MainViewModel : ObservableObject
             return;
 
         _templateJson.Save(template, dialog.FileName);
+        _templateFilePaths[template.TemplateId] = dialog.FileName;
         Log($"模板已保存：{dialog.FileName}");
     }
 
@@ -360,10 +364,10 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        _executor.PreviewQueue(Tasks, _tables, Log);
         foreach (var task in Tasks.OrderBy(t => t.Sequence))
         {
-            var messages = _executor.Preview(task, _tables);
-            LogTaskMessages(task, messages);
+            LogTaskMessages(task, task.Messages);
             foreach (var row in task.PreviewAddedRows)
                 AddedRows.Add(row);
             AppendPatchPreview(task.PreviewPatchFragments);
@@ -469,6 +473,7 @@ public partial class MainViewModel : ObservableObject
         };
 
         AddTemplate(template);
+        SaveTemplateToUserFolder(template);
         Log($"已根据导入 XML 创建模板：{template.TemplateName}（{template.TemplateId}）。");
     }
 
@@ -505,11 +510,9 @@ public partial class MainViewModel : ObservableObject
         _tableDetect = TableDetectService.FromJsonFile(Path.Combine(baseDir, "table_detect_rules.json"));
 
         _suppressTemplateXmlLoad = true;
-        foreach (var template in _templateJson.LoadFolder(Path.Combine(baseDir, "templates")))
-            AddTemplate(template);
+        LoadTemplatesFromFolder(Path.Combine(baseDir, "templates"));
 
-        foreach (var template in _templateJson.LoadFolder(GetUserTemplateFolder()))
-            AddTemplate(template);
+        LoadTemplatesFromFolder(GetUserTemplateFolder());
         _suppressTemplateXmlLoad = false;
 
         if (_templates.Count == 0)
@@ -525,12 +528,23 @@ public partial class MainViewModel : ObservableObject
             "GameDataEditor",
             "templates");
 
-    private void AddTemplate(TaskTemplate template)
+    private void LoadTemplatesFromFolder(string folder)
+    {
+        if (!Directory.Exists(folder))
+            return;
+
+        foreach (var file in Directory.GetFiles(folder, "*.json"))
+            AddTemplate(_templateJson.Load(file), file);
+    }
+
+    private void AddTemplate(TaskTemplate template, string? filePath = null)
     {
         if (string.IsNullOrWhiteSpace(template.TemplateId))
             return;
 
         _templates[template.TemplateId] = template;
+        if (!string.IsNullOrWhiteSpace(filePath))
+            _templateFilePaths[template.TemplateId] = filePath;
         var existing = Templates.FirstOrDefault(t => t.TemplateId == template.TemplateId);
         if (existing is null)
             Templates.Add(new TemplateDisplay { TemplateId = template.TemplateId, TemplateName = template.TemplateName, Mode = template.Mode.ToString() });
@@ -680,9 +694,42 @@ public partial class MainViewModel : ObservableObject
             return;
 
         _templates.Remove(templateId);
+        _templateFilePaths.Remove(templateId);
         var display = Templates.FirstOrDefault(t => string.Equals(t.TemplateId, templateId, StringComparison.OrdinalIgnoreCase));
         if (display is not null)
             Templates.Remove(display);
+    }
+
+    private void SaveTemplateToUserFolder(TaskTemplate template)
+    {
+        var folder = GetUserTemplateFolder();
+        var path = Path.Combine(folder, $"{SanitizeFileName(template.TemplateId)}.json");
+        _templateJson.Save(template, path);
+        _templateFilePaths[template.TemplateId] = path;
+        Log($"模板已自动保存：{path}");
+    }
+
+    private void DeleteUserTemplateFile(string templateId, string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return;
+
+        var userFolder = Path.GetFullPath(GetUserTemplateFolder());
+        var fullPath = Path.GetFullPath(path);
+        if (!fullPath.StartsWith(userFolder, StringComparison.OrdinalIgnoreCase))
+        {
+            Log($"模板 {templateId} 来自内置或外部文件，仅从当前列表移除。");
+            return;
+        }
+
+        File.Delete(fullPath);
+        Log($"已删除用户模板文件：{fullPath}");
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        return string.Concat(name.Select(c => invalid.Contains(c) ? '_' : c));
     }
 
     private void SelectFirstTemplateByMode(TemplateMode mode)

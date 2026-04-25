@@ -68,4 +68,27 @@ public class TaskQueueTests
         Assert.True(ok);
         Assert.Equal(["10", "11"], table.AddedRows.Select(r => r.Get("ID")).ToList());
     }
+
+    [Fact]
+    public void Preview_queue_uses_prior_task_rows_for_later_ids()
+    {
+        var template = new TaskTemplate
+        {
+            TemplateId = "simple",
+            RequiredTables = ["goods"],
+            Operations = [new TableOperationRule { TableKey = "goods", RowNodeName = "Item", IdField = "ID" }],
+            ExcelMappings = [new ExcelMapping { InputKey = "name", TargetTable = "goods", TargetField = "Name", Required = true }]
+        };
+        var first = new GenerationTask { Sequence = 1, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "A" } };
+        var second = new GenerationTask { Sequence = 2, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "B" } };
+        var table = new XmlTable { TableKey = "goods", RowNodeName = "Item", Headers = ["ID", "Name"], MaxIdsByField = { ["ID"] = 9 }, UniqueIndexes = { ["ID"] = [] } };
+        var tables = new Dictionary<string, XmlTable> { ["goods"] = table };
+
+        var ok = new TaskQueueExecutor().PreviewQueue([first, second], tables);
+
+        Assert.True(ok);
+        Assert.Equal("10", first.PreviewAddedRows[0].Get("ID"));
+        Assert.Equal("11", second.PreviewAddedRows[0].Get("ID"));
+        Assert.Empty(table.AddedRows);
+    }
 }

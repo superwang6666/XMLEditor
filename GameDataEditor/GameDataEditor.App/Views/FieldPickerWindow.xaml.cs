@@ -1,10 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
 using GameDataEditor.App.ViewModels;
+using Wpf.Ui.Controls;
 
 namespace GameDataEditor.App.Views;
 
-public partial class FieldPickerWindow : Window
+public partial class FieldPickerWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
 

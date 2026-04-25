@@ -1,17 +1,20 @@
-<Window x:Class="GameDataEditor.App.Views.RelationPickerWindow"
+<ui:FluentWindow x:Class="GameDataEditor.App.Views.RelationPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="选择关系字段" Height="620" Width="760" MinHeight="520" MinWidth="680"
-        WindowStartupLocation="CenterOwner" Background="#EEF2F7">
+        WindowStartupLocation="CenterOwner">
     <DockPanel Margin="14">
         <Border DockPanel.Dock="Bottom" Padding="0,12,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="确定" Width="88" Click="Ok_Click" Margin="0,0,8,0"/>
-                <Button Content="取消" Width="88" Click="Cancel_Click"/>
+                <ui:Button Content="确定" Width="88" Click="Ok_Click" Margin="0,0,8,0"
+                           Appearance="Primary" Icon="{ui:SymbolIcon Checkmark24}"/>
+                <ui:Button Content="取消" Width="88" Click="Cancel_Click"
+                           Icon="{ui:SymbolIcon Dismiss24}"/>
             </StackPanel>
         </Border>
 
-        <Border Background="#FFFFFF" BorderBrush="#D8DEE8" BorderThickness="1" Padding="14">
+        <ui:Card Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -78,6 +81,6 @@
                 <TextBlock x:Name="HintText" Grid.Row="4" Margin="0,12,0,0"
                            Foreground="#A33B3B" TextWrapping="Wrap"/>
             </Grid>
-        </Border>
+        </ui:Card>
     </DockPanel>
-</Window>
+</ui:FluentWindow>
