@@ -5,7 +5,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="220"/>
-                <RowDefinition Height="88"/>
+                <RowDefinition Height="52"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="46"/>
             </Grid.RowDefinitions>
@@ -69,25 +69,25 @@
                 </GroupBox>
             </Grid>
 
-            <GroupBox Grid.Row="1" Header="模板与 Excel" Margin="0,12,0,0">
-                <Grid Margin="4">
+            <GroupBox Grid.Row="1" Header="模板与 Excel" Margin="0,8,0,0">
+                <Grid Margin="4,2">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="TemplateName"
                               SelectedValuePath="TemplateId"
-                              SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
+                              SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"
+                              HorizontalAlignment="Stretch"/>
                     <Button Grid.Column="1" Content="新建模板" Command="{Binding NewTemplateCommand}" Margin="12,0,0,0"/>
-                    <Button Grid.Column="2" Content="删除模板" Command="{Binding DeleteTemplateCommand}" Margin="6,0,0,0"/>
-                    <CheckBox Grid.Column="3" Margin="12,0,0,0" Content="混合模板 Excel"
+                    <CheckBox Grid.Column="2" Margin="12,0,0,0" Content="混合模板 Excel"
                               IsChecked="{Binding UseMixedTemplateMode}" VerticalAlignment="Center"/>
                 </Grid>
             </GroupBox>
 
-            <TabControl Grid.Row="2" Margin="0,12,0,0">
+            <TabControl Grid.Row="2" Margin="0,8,0,0">
                 <TabItem Header="基础">
                     <Grid Margin="8">
                         <Grid.ColumnDefinitions>

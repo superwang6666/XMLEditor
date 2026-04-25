@@ -8,7 +8,6 @@
         <Border DockPanel.Dock="Top" Background="#FFFFFF" BorderBrush="#D8DEE8" BorderThickness="0,0,0,1" Padding="14">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button Content="导入 XML" Command="{Binding ImportXmlCommand}"/>
                     <Button Content="导入模板" Command="{Binding ImportTemplatesCommand}"/>
                     <Button Content="导入 Excel" Command="{Binding ImportExcelCommand}"/>
                     <Button Content="预览结果" Command="{Binding PreviewTasksCommand}"/>

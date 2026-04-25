@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
     private TableDetectService _tableDetect = new(TableDetectService.DefaultRules());
     private readonly Dictionary<string, XmlTable> _tables = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TaskTemplate> _templates = new(StringComparer.OrdinalIgnoreCase);
+    private bool _suppressTemplateXmlLoad;
 
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
     public ObservableCollection<XmlRow> PreviewRows { get; } = new();
@@ -95,6 +96,9 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedTemplateIdChanged(string value)
     {
         LoadDesignerFromSelectedTemplate();
+        if (!_suppressTemplateXmlLoad)
+            LoadXmlFilesForSelectedTemplate();
+
         NotifyModeProperties();
     }
 
@@ -143,22 +147,12 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewTemplate()
     {
-        var tableKeys = AvailableTables.ToList();
-        var idBase = $"custom_{DateTime.Now:yyyyMMdd_HHmmss}";
-        var template = new TaskTemplate
-        {
-            TemplateId = idBase,
-            TemplateName = "新建模板",
-            Description = "从空白模板开始配置",
-            Mode = TemplateMode.Add,
-            RequiredTables = tableKeys,
-            MainTable = tableKeys.FirstOrDefault() ?? string.Empty,
-            MainIdField = "ID",
-            PatchOptions = new PatchTemplateOptions()
-        };
+        var dialog = new OpenFileDialog { Filter = "XML files|*.xml|All files|*.*", Multiselect = true };
+        if (dialog.ShowDialog() != true)
+            return;
 
-        AddTemplate(template);
-        Log($"已新建模板：{template.TemplateId}。可以直接编辑后点击“保存模板”。");
+        var loadedTables = LoadXmlFiles(dialog.FileNames);
+        CreateTemplateFromXmlTables(loadedTables);
     }
 
     [RelayCommand]
@@ -416,8 +410,9 @@ public partial class MainViewModel : ObservableObject
         Log($"已导出到：{output}");
     }
 
-    public void LoadXmlFiles(IEnumerable<string> files)
+    public List<XmlTable> LoadXmlFiles(IEnumerable<string> files)
     {
+        var loadedTables = new List<XmlTable>();
         foreach (var file in files.Where(File.Exists))
         {
             try
@@ -432,12 +427,76 @@ public partial class MainViewModel : ObservableObject
                 RefreshManualInputSamples();
                 RefreshReferencePreview();
                 Log($"已加载 {table.FileName}，识别为 {table.TableKey}，共 {table.RowCount} 行。");
+                loadedTables.Add(table);
             }
             catch (Exception ex)
             {
                 Log($"加载 XML 失败 {Path.GetFileName(file)}：{ex.Message}");
             }
         }
+
+        return loadedTables;
+    }
+
+    private void CreateTemplateFromXmlTables(IReadOnlyCollection<XmlTable> tables)
+    {
+        if (tables.Count == 0)
+            return;
+
+        var tableKeys = tables.Select(t => t.TableKey).Distinct(StringComparer.Ordinal).ToList();
+        var mainTable = tables.First();
+        var idBase = $"custom_{DateTime.Now:yyyyMMdd_HHmmss}";
+        var template = new TaskTemplate
+        {
+            TemplateId = idBase,
+            TemplateName = $"{Path.GetFileNameWithoutExtension(mainTable.FileName)}模板",
+            Description = $"由导入 XML 创建：{string.Join(", ", tables.Select(t => t.FileName))}",
+            Mode = TemplateMode.Add,
+            SourceXmlFiles = tables.Select(t => t.FilePath).Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            RequiredTables = tableKeys,
+            MainTable = mainTable.TableKey,
+            MainIdField = ResolveIdField(mainTable),
+            Operations = tables.Select((table, index) => new TableOperationRule
+            {
+                OperationId = $"op_{index + 1}",
+                OperationType = OperationType.Add,
+                TableKey = table.TableKey,
+                RowNodeName = table.RowNodeName,
+                RowCount = 1,
+                IdField = ResolveIdField(table)
+            }).ToList(),
+            PatchOptions = new PatchTemplateOptions()
+        };
+
+        AddTemplate(template);
+        Log($"已根据导入 XML 创建模板：{template.TemplateName}（{template.TemplateId}）。");
+    }
+
+    private void LoadXmlFilesForSelectedTemplate()
+    {
+        if (GetSelectedTemplate() is not { SourceXmlFiles.Count: > 0 } template)
+            return;
+
+        var files = template.SourceXmlFiles.Where(File.Exists).ToList();
+        var missingCount = template.SourceXmlFiles.Count - files.Count;
+        if (files.Count > 0)
+        {
+            LoadXmlFiles(files);
+            Log($"已为模板自动加载 XML：{template.TemplateName}（{files.Count} 个文件）。");
+        }
+
+        if (missingCount > 0)
+            Log($"模板 {template.TemplateName} 有 {missingCount} 个 XML 文件路径不存在，请重新新建或保存模板。");
+    }
+
+    private static string ResolveIdField(XmlTable table)
+    {
+        if (table.MaxIdsByField.Count > 0)
+            return table.MaxIdsByField.Keys.First();
+
+        return table.Headers.FirstOrDefault(h => string.Equals(h, "ID", StringComparison.OrdinalIgnoreCase))
+            ?? table.Headers.FirstOrDefault(h => h.EndsWith("id", StringComparison.OrdinalIgnoreCase))
+            ?? "ID";
     }
 
     private void LoadDefaultConfig()
@@ -445,16 +504,19 @@ public partial class MainViewModel : ObservableObject
         var baseDir = AppContext.BaseDirectory;
         _tableDetect = TableDetectService.FromJsonFile(Path.Combine(baseDir, "table_detect_rules.json"));
 
+        _suppressTemplateXmlLoad = true;
         foreach (var template in _templateJson.LoadFolder(Path.Combine(baseDir, "templates")))
             AddTemplate(template);
 
         foreach (var template in _templateJson.LoadFolder(GetUserTemplateFolder()))
             AddTemplate(template);
+        _suppressTemplateXmlLoad = false;
 
         if (_templates.Count == 0)
             AddTemplate(CreateFallbackTemplate());
 
         SelectFirstTemplateByMode(TemplateMode.Add);
+        LoadXmlFilesForSelectedTemplate();
     }
 
     private static string GetUserTemplateFolder() =>

@@ -8,6 +8,7 @@ public class TaskTemplate
     public string TemplateName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public TemplateMode Mode { get; set; } = TemplateMode.Add;
+    public List<string> SourceXmlFiles { get; set; } = new();
     public List<string> RequiredTables { get; set; } = new();
     public string MainTable { get; set; } = string.Empty;
     public string MainIdField { get; set; } = "ID";
