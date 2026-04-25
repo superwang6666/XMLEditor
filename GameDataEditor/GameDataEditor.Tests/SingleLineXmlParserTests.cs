@@ -28,4 +28,16 @@ public class SingleLineXmlParserTests
         Assert.True(row.Fields.ContainsKey("Dexterity"));
         Assert.True(row.Fields.ContainsKey("Intelligence"));
     }
+
+    [Fact]
+    public void Preserves_attribute_name_order_from_source_text()
+    {
+        var parser = new SingleLineXmlParser();
+
+        Assert.True(parser.TryParse("<Item ID=\"1\" ToZhuanSheng=\" ToLevel=\"\" ToOccupation=\"0\" Strength=\" Dexterity=\"\" Intelligence=\"\">", out var row));
+
+        Assert.Equal(
+            ["ID", "ToZhuanSheng", "ToLevel", "ToOccupation", "Strength", "Dexterity", "Intelligence"],
+            row.Fields.Keys.ToArray());
+    }
 }

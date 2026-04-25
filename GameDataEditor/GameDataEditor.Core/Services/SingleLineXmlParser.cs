@@ -19,17 +19,21 @@ public partial class SingleLineXmlParser
         if (!match.Success)
             return false;
 
-        row.NodeName = match.Groups["name"].Value;
         var attributesText = match.Groups["attrs"].Value;
-        foreach (Match attr in AttributeRegex.Matches(attributesText))
-        {
-            row.Fields[attr.Groups["name"].Value] = attr.Groups["value"].Value;
-        }
+        var values = AttributeRegex.Matches(attributesText)
+            .Cast<Match>()
+            .GroupBy(attr => attr.Groups["name"].Value, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First().Groups["value"].Value,
+                StringComparer.Ordinal);
 
-        // Some source files contain malformed empty attributes such as A=" B="".
-        // Preserve the field name anyway so generated export lines stay column-aligned.
+        row.NodeName = match.Groups["name"].Value;
         foreach (Match attrName in AttributeNameRegex.Matches(attributesText))
-            row.Fields.TryAdd(attrName.Groups["name"].Value, string.Empty);
+        {
+            var name = attrName.Groups["name"].Value;
+            row.Fields.TryAdd(name, values.GetValueOrDefault(name, string.Empty));
+        }
 
         return row.Fields.Count > 0;
     }
