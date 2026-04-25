@@ -75,12 +75,14 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="TemplateName"
                               SelectedValuePath="TemplateId"
                               SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
                     <Button Grid.Column="1" Content="新建模板" Command="{Binding NewTemplateCommand}" Margin="12,0,0,0"/>
-                    <CheckBox Grid.Column="2" Margin="12,0,0,0" Content="混合模板 Excel"
+                    <Button Grid.Column="2" Content="删除模板" Command="{Binding DeleteTemplateCommand}" Margin="6,0,0,0"/>
+                    <CheckBox Grid.Column="3" Margin="12,0,0,0" Content="混合模板 Excel"
                               IsChecked="{Binding UseMixedTemplateMode}" VerticalAlignment="Center"/>
                 </Grid>
             </GroupBox>

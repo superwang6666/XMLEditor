@@ -162,16 +162,46 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void DeleteTemplate()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedTemplateId) || !_templates.TryGetValue(SelectedTemplateId, out var template))
+        {
+            Log("没有可删除的模板。");
+            return;
+        }
+
+        var deletedId = template.TemplateId;
+        var deletedName = template.TemplateName;
+        RemoveTemplate(deletedId);
+
+        if (Templates.Count > 0)
+        {
+            SelectedTemplateId = Templates[0].TemplateId;
+            LoadDesignerFromSelectedTemplate();
+        }
+        else
+        {
+            SelectedTemplateId = string.Empty;
+            ClearDesigner();
+        }
+
+        Log($"已从当前列表删除模板：{deletedName}（{deletedId}）。磁盘上的 JSON 文件不会被自动删除。");
+    }
+
+    [RelayCommand]
     private void SaveTemplate()
     {
         ApplyDesignerToTemplate();
         if (GetSelectedTemplate() is not { } template)
             return;
 
+        var templateFolder = GetUserTemplateFolder();
+        Directory.CreateDirectory(templateFolder);
         var dialog = new SaveFileDialog
         {
             Filter = "Template JSON|*.json|All files|*.*",
-            FileName = $"{template.TemplateId}.json"
+            FileName = $"{template.TemplateId}.json",
+            InitialDirectory = templateFolder
         };
 
         if (dialog.ShowDialog() != true)
@@ -418,11 +448,20 @@ public partial class MainViewModel : ObservableObject
         foreach (var template in _templateJson.LoadFolder(Path.Combine(baseDir, "templates")))
             AddTemplate(template);
 
+        foreach (var template in _templateJson.LoadFolder(GetUserTemplateFolder()))
+            AddTemplate(template);
+
         if (_templates.Count == 0)
             AddTemplate(CreateFallbackTemplate());
 
         SelectFirstTemplateByMode(TemplateMode.Add);
     }
+
+    private static string GetUserTemplateFolder() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "GameDataEditor",
+            "templates");
 
     private void AddTemplate(TaskTemplate template)
     {
@@ -489,10 +528,48 @@ public partial class MainViewModel : ObservableObject
         RefreshReferencePreview();
     }
 
+    private void ClearDesigner()
+    {
+        DesignerTemplateId = string.Empty;
+        DesignerTemplateName = string.Empty;
+        DesignerDescription = string.Empty;
+        DesignerMode = TemplateMode.Add.ToString();
+        DesignerRequiredTables = string.Empty;
+        DesignerMainTable = string.Empty;
+        DesignerMainIdField = "ID";
+        DesignerOperations.Clear();
+        DesignerExcelMappings.Clear();
+        DesignerRelations.Clear();
+        DesignerIdRules.Clear();
+        DesignerFormulaRules.Clear();
+        DesignerDefaultValues.Clear();
+        DesignerLockedFields.Clear();
+        ManualInputs.Clear();
+        PatchMarkerFormat = "ChineseName";
+        PatchUseMarkerFirst = true;
+        PatchAllowLineRangeFallback = true;
+        PatchAllowAppendRows = true;
+        PatchAllowDeleteRows = false;
+        PatchAllowRenameNode = false;
+        TemplateJsonText = string.Empty;
+        ReferencePreviewText = "请选择模板。";
+        NotifyModeProperties();
+    }
+
     private void ApplyDesignerToTemplate()
     {
+        var previousTemplateId = SelectedTemplateId;
         var template = GetSelectedTemplate() ?? new TaskTemplate();
         template.TemplateId = DesignerTemplateId.Trim();
+        if (string.IsNullOrWhiteSpace(template.TemplateId))
+        {
+            Log("模板 ID 不能为空。");
+            return;
+        }
+
+        if (!string.Equals(previousTemplateId, template.TemplateId, StringComparison.OrdinalIgnoreCase))
+            RemoveTemplate(previousTemplateId);
+
         template.TemplateName = DesignerTemplateName.Trim();
         template.Description = DesignerDescription;
         template.Mode = Enum.TryParse<TemplateMode>(DesignerMode.Trim(), out var parsedMode) ? parsedMode : TemplateMode.Add;
@@ -533,6 +610,17 @@ public partial class MainViewModel : ObservableObject
         RefreshManualInputs(template);
         RefreshReferencePreview();
         NotifyModeProperties();
+    }
+
+    private void RemoveTemplate(string templateId)
+    {
+        if (string.IsNullOrWhiteSpace(templateId))
+            return;
+
+        _templates.Remove(templateId);
+        var display = Templates.FirstOrDefault(t => string.Equals(t.TemplateId, templateId, StringComparison.OrdinalIgnoreCase));
+        if (display is not null)
+            Templates.Remove(display);
     }
 
     private void SelectFirstTemplateByMode(TemplateMode mode)
