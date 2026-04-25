@@ -11,7 +11,6 @@
                     <Button Content="导入 XML" Command="{Binding ImportXmlCommand}"/>
                     <Button Content="导入模板" Command="{Binding ImportTemplatesCommand}"/>
                     <Button Content="导入 Excel" Command="{Binding ImportExcelCommand}"/>
-                    <Button Content="添加任务" Command="{Binding AddManualTaskCommand}"/>
                     <Button Content="预览结果" Command="{Binding PreviewTasksCommand}"/>
                     <Button Content="执行生成" Command="{Binding ExecuteTasksCommand}"/>
                     <Button Content="导出片段" Command="{Binding ExportCommand}"/>
