@@ -616,7 +616,7 @@ public partial class MainViewModel : ObservableObject
             : $"已添加 ID 规则：{tableKey} +{added} 个字段。");
     }
 
-    public void AddOperationFromFields(string tableKey, string idField, string? loopField, string operationType, string? patchNameInputKey)
+    public void AddOperationFromFields(string tableKey, IEnumerable<string> idFields, IEnumerable<string> loopFields, string operationType, string? patchNameInputKey)
     {
         if (string.IsNullOrWhiteSpace(tableKey))
         {
@@ -624,6 +624,33 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        var ids = idFields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal).ToList();
+        if (ids.Count == 0)
+        {
+            Log("添加操作失败：没有选择 ID 字段。");
+            return;
+        }
+
+        var loops = loopFields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal).ToList();
+        foreach (var idField in ids)
+        {
+            var loopField = loops.Count == 0 ? null : loops[Math.Min(ids.IndexOf(idField), loops.Count - 1)];
+            DesignerOperations.Add(new TableOperationRule
+            {
+                OperationId = $"op_{DesignerOperations.Count + 1}",
+                OperationType = string.IsNullOrWhiteSpace(operationType) ? (CurrentMode == "Modify" ? "Modify" : "Add") : operationType,
+                TableKey = tableKey,
+                RowNodeName = GetRowNodeNameForTable(tableKey),
+                IdField = idField,
+                LoopField = loopField,
+                LoopStartInputKey = "rewardStart",
+                LoopEndInputKey = "rewardEnd",
+                PatchNameInputKey = string.IsNullOrWhiteSpace(patchNameInputKey) ? null : patchNameInputKey
+            });
+        }
+
+        Log($"已添加多表操作：{tableKey} +{ids.Count} 个 ID 字段。");
+        /*
         DesignerOperations.Add(new TableOperationRule
         {
             OperationId = $"op_{DesignerOperations.Count + 1}",
@@ -638,6 +665,7 @@ public partial class MainViewModel : ObservableObject
         });
 
         Log($"已添加多表操作：{tableKey}.{idField}。");
+        */
     }
 
     public void AddRelations(string sourceTable, string sourceField, string targetTable, IEnumerable<string> targetFields, string ruleType, decimal multiplier)

@@ -144,8 +144,8 @@ public partial class MainWindow : Window
         {
             _viewModel.AddOperationFromFields(
                 dialog.TableKey,
-                dialog.IdField,
-                dialog.LoopField,
+                dialog.IdFields,
+                dialog.LoopFields,
                 dialog.OperationType,
                 dialog.PatchNameInputKey);
         }
