@@ -1,0 +1,4 @@
+interface:
+  display_name: "GameDataEditor WPF"
+  short_description: "Work on the GameDataEditor WPF production tool safely."
+  default_prompt: "Use this skill when changing the GameDataEditor WPF project UI, template designer, XML/Excel generation workflow, validation, or git workflow."
