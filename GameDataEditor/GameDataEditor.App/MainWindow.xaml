@@ -21,92 +21,89 @@
 
         <Grid Margin="14">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.03*"/>
+                <ColumnDefinition Width="1.02*"/>
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="188"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="10" Margin="0,0,12,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="210"/>
-                        <ColumnDefinition Width="230"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <GroupBox Header="XML 文件">
-                        <ListBox ItemsSource="{Binding XmlFiles}" DisplayMemberPath="DisplayName"/>
-                    </GroupBox>
-                    <GroupBox Header="活动输入" Grid.Column="1" Margin="12,0,0,0">
-                        <Grid Margin="4">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="活动名称" Foreground="#516070"/>
-                            <TextBox Grid.Row="1" Margin="0,4,0,10" Text="{Binding ActivityName, UpdateSourceTrigger=PropertyChanged}"/>
-                            <StackPanel Grid.Row="2">
-                                <TextBlock Text="奖励范围" Foreground="#516070"/>
-                                <TextBox Margin="0,4,0,0" Text="{Binding RewardRange, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                        </Grid>
-                    </GroupBox>
-                    <GroupBox Header="制作任务队列" Grid.Column="2" Margin="12,0,0,0">
-                        <DataGrid ItemsSource="{Binding Tasks}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="#" Binding="{Binding Sequence}" Width="45"/>
-                                <DataGridTextColumn Header="模板" Binding="{Binding TemplateName}" Width="160"/>
-                                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="90"/>
-                                <DataGridTextColumn Header="错误" Binding="{Binding Error}" Width="*"/>
-                                <DataGridTemplateColumn Header="关闭" Width="64">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Content="X" Padding="8,2" Margin="0"
-                                                    Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </GroupBox>
-                </Grid>
-            </Border>
-
-            <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12" Margin="0,0,12,0">
+            <Border Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="10" Margin="0,0,12,0">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="92"/>
-                        <RowDefinition Height="78"/>
+                        <RowDefinition Height="220"/>
+                        <RowDefinition Height="88"/>
                         <RowDefinition Height="*"/>
-                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="46"/>
                     </Grid.RowDefinitions>
 
-                    <GroupBox Header="当前模式">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="210"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Content="{Binding ModeCycleButtonText}" Command="{Binding CycleModeCommand}" FontSize="15" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding CurrentModeText}" FontSize="18" FontWeight="SemiBold" Foreground="#172033"/>
-                                <TextBlock Text="{Binding CurrentModeHelp}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#516070"/>
-                            </StackPanel>
-                        </Grid>
-                    </GroupBox>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*"/>
+                            <ColumnDefinition Width="1.08*"/>
+                            <ColumnDefinition Width="1.35*"/>
+                        </Grid.ColumnDefinitions>
 
-                    <GroupBox Header="模板与 Excel" Grid.Row="1" Margin="0,12,0,0">
-                        <Grid>
+                        <GroupBox Header="XML 文件" Margin="0,0,10,0">
+                            <ListBox ItemsSource="{Binding XmlFiles}" DisplayMemberPath="DisplayName"/>
+                        </GroupBox>
+
+                        <GroupBox Header="模式与输入" Grid.Column="1" Margin="0,0,10,0">
+                            <Grid Margin="4">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Button Content="{Binding ModeCycleButtonText}" Command="{Binding CycleModeCommand}" HorizontalAlignment="Stretch"/>
+                                <TextBlock Grid.Row="1" Text="{Binding CurrentModeText}" Margin="0,8,0,0" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Row="2" Text="活动名称" Margin="0,10,0,2" Foreground="#516070"/>
+                                <TextBox Grid.Row="3" Text="{Binding ActivityName, UpdateSourceTrigger=PropertyChanged}"/>
+                                <StackPanel Grid.Row="4" Margin="0,10,0,0">
+                                    <TextBlock Text="奖励范围 / 改写行数" Foreground="#516070"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding RewardRange, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Button Grid.Column="1" Content="添加任务" Command="{Binding AddManualTaskCommand}" Margin="8,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="制作任务队列" Grid.Column="2">
+                            <DataGrid ItemsSource="{Binding Tasks}" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding Sequence}" Width="38"/>
+                                    <DataGridTextColumn Header="模板" Binding="{Binding TemplateName}" Width="145"/>
+                                    <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="78"/>
+                                    <DataGridTextColumn Header="错" Binding="{Binding Error}" Width="*"/>
+                                    <DataGridTemplateColumn Header="关闭" Width="58">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="X" Padding="8,2" Margin="0"
+                                                        Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </GroupBox>
+                    </Grid>
+
+                    <GroupBox Grid.Row="1" Header="模板与 Excel" Margin="0,12,0,0">
+                        <Grid Margin="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="TemplateName" SelectedValuePath="TemplateId" SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
-                            <CheckBox Grid.Column="1" Margin="12,0,0,0" Content="混合模板 Excel" IsChecked="{Binding UseMixedTemplateMode}" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="TemplateName"
+                                      SelectedValuePath="TemplateId"
+                                      SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
+                            <CheckBox Grid.Column="1" Margin="12,0,0,0" Content="混合模板 Excel"
+                                      IsChecked="{Binding UseMixedTemplateMode}" VerticalAlignment="Center"/>
                         </Grid>
                     </GroupBox>
 
@@ -124,6 +121,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="模板 ID" VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1" Text="{Binding DesignerTemplateId, UpdateSourceTrigger=PropertyChanged}"/>
@@ -133,27 +131,24 @@
                                     <ComboBoxItem Content="Modify"/>
                                     <ComboBoxItem Content="Mixed"/>
                                 </ComboBox>
-                                <TextBlock Grid.Row="1" Text="名称" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,6,0,0" Text="{Binding DesignerTemplateName, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBlock Grid.Row="2" Text="主表" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Text="{Binding DesignerMainTable, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="主 ID 字段" VerticalAlignment="Center" Margin="12,6,0,0"/>
-                                <TextBox Grid.Row="2" Grid.Column="3" Margin="0,6,0,0" Text="{Binding DesignerMainIdField, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBlock Grid.Row="3" Text="参与表" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,6,0,0" Text="{Binding DesignerRequiredTables, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Grid.Row="1" Text="名称" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Text="{Binding DesignerTemplateName, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Grid.Row="2" Text="主表" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Text="{Binding DesignerMainTable, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="主 ID 字段" VerticalAlignment="Center" Margin="12,8,0,0"/>
+                                <TextBox Grid.Row="2" Grid.Column="3" Margin="0,8,0,0" Text="{Binding DesignerMainIdField, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Grid.Row="3" Text="参与表" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Text="{Binding DesignerRequiredTables, UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                         </TabItem>
 
                         <TabItem Header="快速填表">
                             <Grid Margin="8">
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
-                                    <RowDefinition Height="170"/>
+                                    <RowDefinition Height="160"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Foreground="#516070" TextWrapping="Wrap"
-                                           Text="按当前模板的 Excel 映射填写字段。下方参考样例会显示已导入 XML 中类似行的原始样式。"/>
-                                <DataGrid Grid.Row="1" Margin="0,8,0,8" ItemsSource="{Binding ManualInputs}" AutoGenerateColumns="False" IsReadOnly="False">
+                                <DataGrid ItemsSource="{Binding ManualInputs}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="输入 Key" Binding="{Binding InputKey}" Width="120" IsReadOnly="True"/>
                                         <DataGridTextColumn Header="值" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
@@ -162,7 +157,7 @@
                                         <DataGridTextColumn Header="目标字段" Binding="{Binding TargetField}" Width="110" IsReadOnly="True"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <GroupBox Grid.Row="2" Header="参考样例">
+                                <GroupBox Grid.Row="1" Header="参考样式" Margin="0,10,0,0">
                                     <TextBox Text="{Binding ReferencePreviewText}" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
                                              IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
                                 </GroupBox>
@@ -172,7 +167,7 @@
                         <TabItem Header="多表操作">
                             <DockPanel Margin="8">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="选择表字段添加操作" Click="PickOperation_Click" Margin="0,0,8,0"/>
+                                    <Button Content="选择表字段添加操作" Click="PickOperation_Click"/>
                                     <Button Content="手动添加操作" Command="{Binding AddOperationCommand}"/>
                                 </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerOperations}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -195,7 +190,7 @@
                         <TabItem Header="Excel 映射">
                             <DockPanel Margin="8">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="选择字段添加映射" Click="PickExcelMappingFields_Click" Margin="0,0,8,0"/>
+                                    <Button Content="选择字段添加映射" Click="PickExcelMappingFields_Click"/>
                                     <Button Content="手动添加映射" Command="{Binding AddExcelMappingCommand}"/>
                                 </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerExcelMappings}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -213,7 +208,7 @@
                         <TabItem Header="ID 规则">
                             <DockPanel Margin="8">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="选择 ID 字段" Click="PickIdRuleFields_Click" Margin="0,0,8,0"/>
+                                    <Button Content="选择 ID 字段" Click="PickIdRuleFields_Click"/>
                                     <Button Content="手动添加 ID 规则" Command="{Binding AddIdRuleCommand}"/>
                                 </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerIdRules}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -236,7 +231,7 @@
                                 </Grid.RowDefinitions>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                        <Button Content="选择默认值字段" Click="PickDefaultFields_Click" Margin="0,0,8,0"/>
+                                        <Button Content="选择默认值字段" Click="PickDefaultFields_Click"/>
                                         <Button Content="手动添加默认值" Command="{Binding AddDefaultValueCommand}"/>
                                     </StackPanel>
                                     <DataGrid ItemsSource="{Binding DesignerDefaultValues}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -249,7 +244,7 @@
                                 </DockPanel>
                                 <DockPanel Grid.Row="1" Margin="0,10,0,0">
                                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                        <Button Content="选择锁定字段" Click="PickLockedFields_Click" Margin="0,0,8,0"/>
+                                        <Button Content="选择锁定字段" Click="PickLockedFields_Click"/>
                                         <Button Content="手动添加锁定字段" Command="{Binding AddLockedFieldCommand}"/>
                                     </StackPanel>
                                     <DataGrid ItemsSource="{Binding DesignerLockedFields}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -265,7 +260,7 @@
                         <TabItem Header="关系规则">
                             <DockPanel Margin="8">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="选择字段添加关系" Click="PickRelation_Click" Margin="0,0,8,0"/>
+                                    <Button Content="选择字段添加关系" Click="PickRelation_Click"/>
                                     <Button Content="手动添加关系" Command="{Binding AddRelationCommand}"/>
                                 </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerRelations}" AutoGenerateColumns="False" IsReadOnly="False">
@@ -318,7 +313,8 @@
                         </TabItem>
 
                         <TabItem Header="JSON">
-                            <TextBox Text="{Binding TemplateJsonText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="13" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                            <TextBox Text="{Binding TemplateJsonText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="13"
+                                     AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
                         </TabItem>
                     </TabControl>
 
@@ -330,12 +326,13 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="10">
+            <Border Grid.Column="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="10">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="4*"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
+
                     <TabControl>
                         <TabItem Header="新增结果（分表）">
                             <TabControl x:Name="AddedTablesTab"/>
@@ -344,9 +341,11 @@
                             <TabControl x:Name="PreviewTablesTab"/>
                         </TabItem>
                         <TabItem Header="Patch 片段">
-                            <TextBox Text="{Binding PatchPreviewText}" FontFamily="Consolas" FontSize="13" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                            <TextBox Text="{Binding PatchPreviewText}" FontFamily="Consolas" FontSize="13"
+                                     AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
                         </TabItem>
                     </TabControl>
+
                     <GroupBox Header="日志" Grid.Row="1" Margin="0,10,0,0">
                         <ListBox ItemsSource="{Binding Logs}" FontFamily="Consolas"/>
                     </GroupBox>
