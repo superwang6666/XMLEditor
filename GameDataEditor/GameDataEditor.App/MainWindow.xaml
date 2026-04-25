@@ -9,78 +9,76 @@
         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
 
     <Grid>
-        <!-- 标题栏（覆盖在最顶层） -->
-        <ui:TitleBar x:Name="TitleBar"
-                     Title="GameDataEditor"
-                     VerticalAlignment="Top"
-                     Panel.ZIndex="1"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- 左侧导航栏 + 右侧内容 -->
-        <Grid Margin="0,40,0,0">
+        <!-- 标题栏（占据独立行，不会遮挡内容） -->
+        <ui:TitleBar Grid.Row="0"
+                     Title="GameDataEditor"
+                     ShowMinimize="True"
+                     ShowMaximize="True"
+                     ShowClose="True"/>
+
+        <!-- 主体：左侧图标栏 + 右侧内容 -->
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="60"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧导航栏 -->
+            <!-- 左侧图标导航栏 -->
             <Border Grid.Column="0"
-                    Width="56"
-                    Background="{DynamicResource NavigationViewContentBackground}"
-                    BorderBrush="{StaticResource BorderBrushSoft}"
+                    Background="#F3F3F3"
+                    BorderBrush="#E0E0E0"
                     BorderThickness="0,0,1,0">
                 <StackPanel VerticalAlignment="Top" Margin="0,8,0,0">
 
-                    <!-- 文件导入组 -->
-                    <ui:Button x:Name="BtnImportTemplates"
-                               Appearance="Transparent"
+                    <ui:Button Appearance="Transparent"
                                Width="48" Height="48"
-                               Margin="4,2"
+                               Margin="6,2"
                                ToolTip="导入模板"
                                Command="{Binding ImportTemplatesCommand}">
-                        <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="20"/>
+                        <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="18"/>
                     </ui:Button>
 
-                    <ui:Button x:Name="BtnImportExcel"
-                               Appearance="Transparent"
+                    <ui:Button Appearance="Transparent"
                                Width="48" Height="48"
-                               Margin="4,2"
+                               Margin="6,2"
                                ToolTip="导入 Excel"
                                Command="{Binding ImportExcelCommand}">
-                        <ui:SymbolIcon Symbol="TableAdd24" FontSize="20"/>
+                        <ui:SymbolIcon Symbol="TableAdd24" FontSize="18"/>
                     </ui:Button>
 
-                    <Separator Margin="8,6" Background="{StaticResource BorderBrushSoft}"/>
+                    <Rectangle Height="1" Margin="8,6" Fill="#E0E0E0"/>
 
-                    <!-- 操作组 -->
-                    <ui:Button x:Name="BtnPreview"
-                               Appearance="Transparent"
+                    <ui:Button Appearance="Transparent"
                                Width="48" Height="48"
-                               Margin="4,2"
+                               Margin="6,2"
                                ToolTip="预览结果"
                                Command="{Binding PreviewTasksCommand}">
-                        <ui:SymbolIcon Symbol="Eye24" FontSize="20"/>
+                        <ui:SymbolIcon Symbol="Eye24" FontSize="18"/>
                     </ui:Button>
 
-                    <ui:Button x:Name="BtnExecute"
-                               Appearance="Primary"
+                    <ui:Button Appearance="Primary"
                                Width="48" Height="48"
-                               Margin="4,2"
+                               Margin="6,2"
                                ToolTip="执行生成"
                                Command="{Binding ExecuteTasksCommand}">
-                        <ui:SymbolIcon Symbol="Play24" FontSize="20"/>
+                        <ui:SymbolIcon Symbol="Play24" FontSize="18"/>
                     </ui:Button>
 
-                    <ui:Button x:Name="BtnExport"
-                               Appearance="Transparent"
+                    <ui:Button Appearance="Transparent"
                                Width="48" Height="48"
-                               Margin="4,2"
+                               Margin="6,2"
                                ToolTip="导出片段"
                                Command="{Binding ExportCommand}">
-                        <ui:SymbolIcon Symbol="ArrowExportUp24" FontSize="20"/>
+                        <ui:SymbolIcon Symbol="ArrowExportUp24" FontSize="18"/>
                     </ui:Button>
 
-                    <!-- 状态指示 -->
-                    <Separator Margin="8,6" Background="{StaticResource BorderBrushSoft}"/>
+                    <Rectangle Height="1" Margin="8,6" Fill="#E0E0E0"/>
+
                     <TextBlock Text="{Binding StatusText}"
                                TextWrapping="Wrap"
                                Margin="4,4"
@@ -91,12 +89,12 @@
             </Border>
 
             <!-- 右侧主内容区 -->
-            <Grid Grid.Column="1" Margin="12,8,12,12">
+            <Grid Grid.Column="1" Margin="10,8,10,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.03*"/>
                     <ColumnDefinition Width="1.02*"/>
                 </Grid.ColumnDefinitions>
-                <views:TemplateDesignerView Grid.Column="0" Margin="0,0,8,0"/>
+                <views:TemplateDesignerView Grid.Column="0" Margin="0,0,6,0"/>
                 <views:WorkbenchView Grid.Column="1"/>
             </Grid>
         </Grid>
