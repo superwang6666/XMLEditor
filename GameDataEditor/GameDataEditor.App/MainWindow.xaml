@@ -171,7 +171,10 @@
 
                         <TabItem Header="多表操作">
                             <DockPanel Margin="8">
-                                <Button DockPanel.Dock="Top" Content="添加操作" Command="{Binding AddOperationCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="选择表字段添加操作" Click="PickOperation_Click" Margin="0,0,8,0"/>
+                                    <Button Content="手动添加操作" Command="{Binding AddOperationCommand}"/>
+                                </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerOperations}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="操作 ID" Binding="{Binding OperationId}" Width="110"/>
@@ -191,7 +194,10 @@
 
                         <TabItem Header="Excel 映射">
                             <DockPanel Margin="8">
-                                <Button DockPanel.Dock="Top" Content="添加映射" Command="{Binding AddExcelMappingCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="选择字段添加映射" Click="PickExcelMappingFields_Click" Margin="0,0,8,0"/>
+                                    <Button Content="手动添加映射" Command="{Binding AddExcelMappingCommand}"/>
+                                </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerExcelMappings}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Excel 列" Binding="{Binding ExcelColumn}" Width="110"/>
@@ -206,7 +212,10 @@
 
                         <TabItem Header="ID 规则">
                             <DockPanel Margin="8">
-                                <Button DockPanel.Dock="Top" Content="添加 ID 规则" Command="{Binding AddIdRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="选择 ID 字段" Click="PickIdRuleFields_Click" Margin="0,0,8,0"/>
+                                    <Button Content="手动添加 ID 规则" Command="{Binding AddIdRuleCommand}"/>
+                                </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerIdRules}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="表" Binding="{Binding TableKey}" Width="110"/>
@@ -255,7 +264,10 @@
 
                         <TabItem Header="关系规则">
                             <DockPanel Margin="8">
-                                <Button DockPanel.Dock="Top" Content="添加关系" Command="{Binding AddRelationCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="选择字段添加关系" Click="PickRelation_Click" Margin="0,0,8,0"/>
+                                    <Button Content="手动添加关系" Command="{Binding AddRelationCommand}"/>
+                                </StackPanel>
                                 <DataGrid ItemsSource="{Binding DesignerRelations}" AutoGenerateColumns="False" IsReadOnly="False">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="源表" Binding="{Binding SourceTable}" Width="95"/>

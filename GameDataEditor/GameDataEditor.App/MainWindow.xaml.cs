@@ -107,4 +107,47 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
             _viewModel.AddLockedFields(dialog.SelectedTableKey, dialog.SelectedFields);
     }
+
+    private void PickExcelMappingFields_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FieldPickerWindow(_viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            _viewModel.AddExcelMappingFields(dialog.SelectedTableKey, dialog.SelectedFields);
+    }
+
+    private void PickIdRuleFields_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FieldPickerWindow(_viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            _viewModel.AddIdRuleFields(dialog.SelectedTableKey, dialog.SelectedFields);
+    }
+
+    private void PickRelation_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new RelationPickerWindow(_viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            _viewModel.AddRelations(
+                dialog.SourceTable,
+                dialog.SourceField,
+                dialog.TargetTable,
+                dialog.TargetFields,
+                dialog.RuleType,
+                dialog.Multiplier);
+        }
+    }
+
+    private void PickOperation_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OperationPickerWindow(_viewModel, _viewModel.CurrentMode) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            _viewModel.AddOperationFromFields(
+                dialog.TableKey,
+                dialog.IdField,
+                dialog.LoopField,
+                dialog.OperationType,
+                dialog.PatchNameInputKey);
+        }
+    }
 }

@@ -561,6 +561,113 @@ public partial class MainViewModel : ObservableObject
         return table.Headers.Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
     }
 
+    public string GetRowNodeNameForTable(string tableKey) =>
+        _tables.TryGetValue(tableKey, out var table) ? table.RowNodeName : string.Empty;
+
+    public void AddExcelMappingFields(string tableKey, IEnumerable<string> fields)
+    {
+        var added = 0;
+        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (DesignerExcelMappings.Any(v =>
+                    string.Equals(v.TargetTable, tableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.TargetField, field, StringComparison.Ordinal)))
+                continue;
+
+            DesignerExcelMappings.Add(new ExcelMapping
+            {
+                ExcelColumn = field,
+                InputKey = field,
+                TargetTable = tableKey,
+                TargetField = field,
+                Required = false
+            });
+            added++;
+        }
+
+        Log(added == 0
+            ? $"Excel 映射没有新增：{tableKey} 中选择的字段已存在。"
+            : $"已添加 Excel 映射：{tableKey} +{added} 个字段。");
+    }
+
+    public void AddIdRuleFields(string tableKey, IEnumerable<string> fields)
+    {
+        var added = 0;
+        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (DesignerIdRules.Any(v =>
+                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
+                continue;
+
+            DesignerIdRules.Add(new IdRule
+            {
+                TableKey = tableKey,
+                FieldName = field,
+                Mode = "AutoIncrement",
+                Step = 1
+            });
+            added++;
+        }
+
+        Log(added == 0
+            ? $"ID 规则没有新增：{tableKey} 中选择的字段已存在。"
+            : $"已添加 ID 规则：{tableKey} +{added} 个字段。");
+    }
+
+    public void AddOperationFromFields(string tableKey, string idField, string? loopField, string operationType, string? patchNameInputKey)
+    {
+        if (string.IsNullOrWhiteSpace(tableKey))
+        {
+            Log("添加操作失败：没有选择表。");
+            return;
+        }
+
+        DesignerOperations.Add(new TableOperationRule
+        {
+            OperationId = $"op_{DesignerOperations.Count + 1}",
+            OperationType = string.IsNullOrWhiteSpace(operationType) ? (CurrentMode == "Modify" ? "Modify" : "Add") : operationType,
+            TableKey = tableKey,
+            RowNodeName = GetRowNodeNameForTable(tableKey),
+            IdField = string.IsNullOrWhiteSpace(idField) ? DesignerMainIdField : idField,
+            LoopField = string.IsNullOrWhiteSpace(loopField) ? null : loopField,
+            LoopStartInputKey = "rewardStart",
+            LoopEndInputKey = "rewardEnd",
+            PatchNameInputKey = string.IsNullOrWhiteSpace(patchNameInputKey) ? null : patchNameInputKey
+        });
+
+        Log($"已添加多表操作：{tableKey}.{idField}。");
+    }
+
+    public void AddRelations(string sourceTable, string sourceField, string targetTable, IEnumerable<string> targetFields, string ruleType, decimal multiplier)
+    {
+        var added = 0;
+        foreach (var targetField in targetFields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (DesignerRelations.Any(v =>
+                    string.Equals(v.SourceTable, sourceTable, StringComparison.Ordinal) &&
+                    string.Equals(v.SourceField, sourceField, StringComparison.Ordinal) &&
+                    string.Equals(v.TargetTable, targetTable, StringComparison.Ordinal) &&
+                    string.Equals(v.TargetField, targetField, StringComparison.Ordinal)))
+                continue;
+
+            DesignerRelations.Add(new RelationRule
+            {
+                SourceTable = sourceTable,
+                SourceField = sourceField,
+                TargetTable = targetTable,
+                TargetField = targetField,
+                RuleType = string.IsNullOrWhiteSpace(ruleType) ? "Copy" : ruleType,
+                Multiplier = multiplier
+            });
+            added++;
+        }
+
+        Log(added == 0
+            ? "关系规则没有新增：选择的源字段和目标字段关系已存在。"
+            : $"已添加关系规则：{sourceTable}.{sourceField} -> {targetTable} +{added} 个字段。");
+    }
+
     public void AddDefaultValueFields(string tableKey, IEnumerable<string> fields)
     {
         var added = 0;
