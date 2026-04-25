@@ -1,3 +1,4 @@
+using GameDataEditor.Core.Enums;
 using GameDataEditor.Core.Models;
 using TaskStatus = GameDataEditor.Core.Enums.TaskStatus;
 
@@ -39,13 +40,13 @@ public class TaskQueueExecutor
             task.PreviewAddedRows.AddRange(visibleAdded);
             messages.AddRange(_validationService.ValidateGeneratedRows(task, generated, tables));
 
-            foreach (var op in task.Template.Operations.Where(o => o.OperationType == "Modify"))
+            foreach (var op in task.Template.Operations.Where(o => o.OperationType == OperationType.Modify))
             {
                 if (tables.TryGetValue(op.TableKey, out var table))
                     task.PreviewPatchFragments.Add(_patchService.BuildPatchFragment(table, task, op));
             }
 
-            foreach (var op in task.Template.Operations.Where(o => o.OperationType == "AppendInPatch"))
+            foreach (var op in task.Template.Operations.Where(o => o.OperationType == OperationType.AppendInPatch))
             {
                 if (!tables.TryGetValue(op.TableKey, out var table))
                     continue;
@@ -127,8 +128,8 @@ public class TaskQueueExecutor
     }
 
     private static bool IsAppendInPatchRow(TaskTemplate template, XmlRow row) =>
-        template.Operations.Any(o => o.OperationType == "AppendInPatch" && o.TableKey == row.SourceTableKey)
-        && !template.Operations.Any(o => o.OperationType == "Add" && o.TableKey == row.SourceTableKey);
+        template.Operations.Any(o => o.OperationType == OperationType.AppendInPatch && o.TableKey == row.SourceTableKey)
+        && !template.Operations.Any(o => o.OperationType == OperationType.Add && o.TableKey == row.SourceTableKey);
 
     private static void StageTaskResult(GenerationTask task, Dictionary<string, XmlTable> tables, bool includePatchRowsInAddedRows)
     {

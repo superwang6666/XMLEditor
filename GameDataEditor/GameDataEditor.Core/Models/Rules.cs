@@ -1,3 +1,5 @@
+using GameDataEditor.Core.Enums;
+
 namespace GameDataEditor.Core.Models;
 
 public class IdRule
@@ -15,7 +17,7 @@ public class RelationRule
     public string SourceField { get; set; } = string.Empty;
     public string TargetTable { get; set; } = string.Empty;
     public string TargetField { get; set; } = string.Empty;
-    public string RuleType { get; set; } = "Copy";
+    public RuleType RuleType { get; set; } = RuleType.Copy;
     public string? Value { get; set; }
     public string? Expression { get; set; }
     public decimal Multiplier { get; set; } = 1;
@@ -36,6 +38,7 @@ public class ExcelMapping
     public string InputKey { get; set; } = string.Empty;
     public string TargetTable { get; set; } = string.Empty;
     public string TargetField { get; set; } = string.Empty;
+    public string DefaultValue { get; set; } = string.Empty;
     public bool Required { get; set; }
 }
 

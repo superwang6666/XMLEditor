@@ -1,0 +1,55 @@
+{
+  "templateId": "mount",
+  "templateName": "坐骑模板",
+  "description": "生成 goods/mount/mountstar 相关新增数据的通用示例模板",
+  "mode": "Add",
+  "requiredTables": [ "goods", "mount", "mountstar" ],
+  "mainTable": "goods",
+  "mainIdField": "ID",
+  "operations": [
+    { "operationId": "add_goods", "operationType": "Add", "tableKey": "goods", "rowNodeName": "Item", "rowCount": 1, "idField": "ID" },
+    { "operationId": "add_mount", "operationType": "Add", "tableKey": "mount", "rowNodeName": "Mount", "rowCount": 1, "idField": "ID" },
+    { "operationId": "add_mountstar", "operationType": "Add", "tableKey": "mountstar", "rowNodeName": "MountStar", "rowCount": 5, "idField": "ID", "loopField": "StarLevel", "loopStart": 1, "loopEnd": 5 }
+  ],
+  "defaultValues": {
+    "goods": {
+      "Categoriy": "",
+      "BeiBaoType": "",
+      "PickUp": "",
+      "GoodsQuality": ""
+    },
+    "mount": {
+      "Type": "",
+      "Property": ""
+    },
+    "mountstar": {
+      "StarCost": "",
+      "MoneyCost": "",
+      "ZhanLiUp": "0"
+    }
+  },
+  "lockedFields": {
+    "mountstar": [ "StarLevel" ]
+  },
+  "requiredFields": {
+    "goods": [ "ID", "Title", "Title_zh" ],
+    "mount": [ "ID", "MountID", "NeedGoods", "Property" ],
+    "mountstar": [ "ID", "StarID", "StarLevel" ]
+  },
+  "idRules": [
+    { "tableKey": "goods", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 },
+    { "tableKey": "mount", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 },
+    { "tableKey": "mountstar", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 }
+  ],
+  "relations": [
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "mount", "targetField": "MountID", "ruleType": "Copy" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "mount", "targetField": "NeedGoods", "ruleType": "Copy" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "mountstar", "targetField": "StarID", "ruleType": "Copy" }
+  ],
+  "excelMappings": [
+    { "excelColumn": "nameZh", "inputKey": "nameZh", "targetTable": "goods", "targetField": "Title_zh", "required": true },
+    { "excelColumn": "nameEn", "inputKey": "nameEn", "targetTable": "goods", "targetField": "Title", "required": true },
+    { "excelColumn": "property", "inputKey": "property", "targetTable": "mount", "targetField": "Property", "required": true },
+    { "excelColumn": "iconCode", "inputKey": "iconCode", "targetTable": "goods", "targetField": "IconCode", "required": false }
+  ]
+}

@@ -22,4 +22,25 @@ public class XmlLineWriterTests
 
         Assert.Equal("<Item ID=\"1\" Name=\"\" IconCode=\"\">", line);
     }
+
+    [Fact]
+    public void Exports_multiple_patch_fragments_with_unique_filenames()
+    {
+        var output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var table = new XmlTable
+        {
+            TableKey = "activity",
+            Headers = ["ID"],
+            PatchFragments =
+            [
+                new PatchFragment { TableKey = "activity", PatchName = "A", Rows = [new XmlRow { NodeName = "Item", Fields = { ["ID"] = "1" } }] },
+                new PatchFragment { TableKey = "activity", PatchName = "B", Rows = [new XmlRow { NodeName = "Item", Fields = { ["ID"] = "2" } }] }
+            ]
+        };
+
+        new XmlLineWriterService().ExportAll(new Dictionary<string, XmlTable> { ["activity"] = table }, output);
+
+        Assert.True(File.Exists(Path.Combine(output, "activity_A_patch.xml")));
+        Assert.True(File.Exists(Path.Combine(output, "activity_B_patch.xml")));
+    }
 }

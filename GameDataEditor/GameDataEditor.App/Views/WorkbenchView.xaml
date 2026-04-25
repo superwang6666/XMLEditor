@@ -1,5 +1,35 @@
 <UserControl x:Class="GameDataEditor.App.Views.WorkbenchView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid/>
+    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="10">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="4*"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <TabControl>
+                <TabItem Header="新增结果（分表）">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Top" Content="复制全部新增行" Click="CopyAddedRows_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                        <TabControl x:Name="AddedTablesTab"/>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="XML 抽样（分表）">
+                    <TabControl x:Name="PreviewTablesTab"/>
+                </TabItem>
+                <TabItem Header="Patch 片段">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Top" Content="复制到剪贴板" Click="CopyPatch_Click" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                        <TextBox x:Name="PatchPreviewTextBox" Text="{Binding PatchPreviewText}" FontFamily="Consolas" FontSize="13"
+                                 AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+
+            <GroupBox Header="日志" Grid.Row="1" Margin="0,10,0,0">
+                <ListBox ItemsSource="{Binding Logs}" FontFamily="Consolas"/>
+            </GroupBox>
+        </Grid>
+    </Border>
 </UserControl>

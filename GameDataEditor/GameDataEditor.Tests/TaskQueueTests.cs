@@ -47,4 +47,25 @@ public class TaskQueueTests
         Assert.False(ok);
         Assert.Empty(table.AddedRows);
     }
+
+    [Fact]
+    public void Cross_task_id_uniqueness_is_maintained()
+    {
+        var template = new TaskTemplate
+        {
+            TemplateId = "simple",
+            RequiredTables = ["goods"],
+            Operations = [new TableOperationRule { TableKey = "goods", RowNodeName = "Item", IdField = "ID" }],
+            ExcelMappings = [new ExcelMapping { InputKey = "name", TargetTable = "goods", TargetField = "Name", Required = true }]
+        };
+        var first = new GenerationTask { Sequence = 1, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "A" } };
+        var second = new GenerationTask { Sequence = 2, Template = template, TemplateId = "simple", Inputs = new() { ["name"] = "B" } };
+        var table = new XmlTable { TableKey = "goods", RowNodeName = "Item", Headers = ["ID", "Name"], MaxIdsByField = { ["ID"] = 9 }, UniqueIndexes = { ["ID"] = [] } };
+        var tables = new Dictionary<string, XmlTable> { ["goods"] = table };
+
+        var ok = new TaskQueueExecutor().Execute([first, second], tables);
+
+        Assert.True(ok);
+        Assert.Equal(["10", "11"], table.AddedRows.Select(r => r.Get("ID")).ToList());
+    }
 }

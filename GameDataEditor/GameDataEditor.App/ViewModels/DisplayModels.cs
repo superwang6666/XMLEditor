@@ -1,4 +1,5 @@
 using GameDataEditor.Core.Models;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
 namespace GameDataEditor.App.ViewModels;
@@ -7,18 +8,17 @@ public class XmlTableDisplay
 {
     public string TableKey { get; set; } = string.Empty;
     public string FileName { get; set; } = string.Empty;
-    public string DisplayName => FileName;
     public string RowNodeName { get; set; } = string.Empty;
     public int RowCount { get; set; }
     public string Headers { get; set; } = string.Empty;
     public string MaxIds { get; set; } = string.Empty;
 }
 
-public class TemplateDisplay
+public partial class TemplateDisplay : ObservableObject
 {
     public string TemplateId { get; set; } = string.Empty;
-    public string TemplateName { get; set; } = string.Empty;
-    public string Mode { get; set; } = string.Empty;
+    [ObservableProperty] private string templateName = string.Empty;
+    [ObservableProperty] private string mode = string.Empty;
 }
 
 public class TemplateDefaultValueRow

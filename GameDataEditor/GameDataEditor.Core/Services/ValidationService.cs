@@ -1,3 +1,4 @@
+using GameDataEditor.Core.Enums;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -50,7 +51,7 @@ public class ValidationService
                 messages.Add(Error($"Property 格式错误：{error}", task.TaskId, fieldName: propertyInput.Key));
         }
 
-        foreach (var op in task.Template.Operations.Where(o => o.OperationType is "Modify" or "AppendInPatch"))
+        foreach (var op in task.Template.Operations.Where(o => o.OperationType is OperationType.Modify or OperationType.AppendInPatch))
         {
             if (!tables.TryGetValue(op.TableKey, out var table))
                 continue;
@@ -65,7 +66,16 @@ public class ValidationService
                 continue;
             }
 
-            var patchName = BuildPatchName(task, op);
+            var patchName = PatchNameResolver.Resolve(task, op);
+            if (!_patchService.HasPatchBlock(table.FilePath, patchName) && task.Template.PatchOptions?.FallbackToLineRange == true)
+            {
+                var hasStart = HasInput(task, op.StartLineInputKey) || HasInput(task, "startLine");
+                var hasEnd = HasInput(task, op.EndLineInputKey) || HasInput(task, "endLine");
+                if (!hasStart || !hasEnd)
+                    messages.Add(Error($"找不到 Patch 标签区块：{patchName}，且缺少行号兜底 startLine/endLine。", task.TaskId, op.TableKey));
+                continue;
+            }
+
             if (!_patchService.HasPatchBlock(table.FilePath, patchName))
                 messages.Add(Error($"找不到 Patch 标签区块：{patchName}", task.TaskId, op.TableKey));
         }
@@ -105,20 +115,6 @@ public class ValidationService
 
     private static bool HasInput(GenerationTask task, string? key) =>
         !string.IsNullOrWhiteSpace(key) && task.Inputs.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value);
-
-    private static string BuildPatchName(GenerationTask task, TableOperationRule operation)
-    {
-        var name = GetInput(task, operation.PatchNameInputKey, "patchName");
-        var module = GetInput(task, operation.PatchModuleInputKey, "patchModule");
-        return string.IsNullOrWhiteSpace(module) ? name : $"{name}_{module}";
-    }
-
-    private static string GetInput(GenerationTask task, string? configuredKey, string fallback)
-    {
-        if (!string.IsNullOrWhiteSpace(configuredKey) && task.Inputs.TryGetValue(configuredKey, out var value))
-            return value;
-        return task.Inputs.GetValueOrDefault(fallback, string.Empty);
-    }
 
     private static ValidationMessage Error(string message, string? taskId = null, string? tableKey = null, string? fieldName = null) =>
         new() { Level = "Error", Message = message, TaskId = taskId, TableKey = tableKey, FieldName = fieldName };

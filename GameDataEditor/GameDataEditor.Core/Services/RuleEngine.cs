@@ -1,3 +1,4 @@
+using GameDataEditor.Core.Enums;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -19,7 +20,7 @@ public class RuleEngine
         var idGenerateService = new IdGenerateService();
         var generatedByTable = new Dictionary<string, List<XmlRow>>(StringComparer.Ordinal);
 
-        foreach (var op in task.Template.Operations.Where(o => o.OperationType is "Add" or "AppendInPatch"))
+        foreach (var op in task.Template.Operations.Where(o => o.OperationType is OperationType.Add or OperationType.AppendInPatch))
         {
             if (!tables.TryGetValue(op.TableKey, out var table))
                 throw new InvalidOperationException($"未加载表：{op.TableKey}");
@@ -53,8 +54,8 @@ public class RuleEngine
 
     private static int ResolveRowCount(TableOperationRule op, Dictionary<string, string> inputs)
     {
-        var start = ResolveInt(op.LoopStart, op.LoopStartInputKey, inputs, "rewardStart");
-        var end = ResolveInt(op.LoopEnd, op.LoopEndInputKey, inputs, "rewardEnd");
+        var start = ResolveInt(op.LoopStart, op.LoopStartInputKey, inputs, WellKnownInputKeys.RewardStart);
+        var end = ResolveInt(op.LoopEnd, op.LoopEndInputKey, inputs, WellKnownInputKeys.RewardEnd);
         if (start.HasValue && end.HasValue)
             return Math.Abs(end.Value - start.Value) + 1;
 
@@ -74,12 +75,14 @@ public class RuleEngine
     {
         foreach (var mapping in template.ExcelMappings.Where(m => m.TargetTable == tableKey && !string.IsNullOrWhiteSpace(m.TargetField)))
         {
-            if (IsLocked(template, tableKey, mapping.TargetField))
+            if (template.IsFieldLocked(tableKey, mapping.TargetField))
                 continue;
 
             var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
             if (inputs.TryGetValue(key, out var value) || inputs.TryGetValue(mapping.ExcelColumn, out value))
                 row.Set(mapping.TargetField, value);
+            else if (!string.IsNullOrEmpty(mapping.DefaultValue))
+                row.Set(mapping.TargetField, mapping.DefaultValue);
         }
     }
 
@@ -88,8 +91,8 @@ public class RuleEngine
         if (string.IsNullOrWhiteSpace(op.LoopField))
             return;
 
-        var start = ResolveInt(op.LoopStart, op.LoopStartInputKey, inputs, "rewardStart");
-        var end = ResolveInt(op.LoopEnd, op.LoopEndInputKey, inputs, "rewardEnd");
+        var start = ResolveInt(op.LoopStart, op.LoopStartInputKey, inputs, WellKnownInputKeys.RewardStart);
+        var end = ResolveInt(op.LoopEnd, op.LoopEndInputKey, inputs, WellKnownInputKeys.RewardEnd);
         if (!start.HasValue)
             return;
 
@@ -110,31 +113,12 @@ public class RuleEngine
     {
         foreach (var formula in template.FormulaRules.Where(f => f.TargetTable == tableKey))
         {
-            if (IsLocked(template, tableKey, formula.TargetField))
+            if (template.IsFieldLocked(tableKey, formula.TargetField))
                 continue;
 
-            var value = ApplyTokens(formula.Expression, inputs, row, generatedByTable);
+            var value = TokenSubstitutor.Apply(formula.Expression, inputs, row, generatedByTable);
             row.Set(formula.TargetField, value);
         }
-    }
-
-    private static string ApplyTokens(string expression, Dictionary<string, string> inputs, XmlRow row, Dictionary<string, List<XmlRow>> generatedByTable)
-    {
-        var value = expression;
-        foreach (var (key, input) in inputs)
-            value = value.Replace($"{{{key}}}", input, StringComparison.OrdinalIgnoreCase);
-        foreach (var (key, input) in row.Fields)
-            value = value.Replace($"{{{key}}}", input, StringComparison.Ordinal);
-        foreach (var (sourceTable, rows) in generatedByTable)
-        {
-            var first = rows.FirstOrDefault();
-            if (first is null)
-                continue;
-            foreach (var (field, fieldValue) in first.Fields)
-                value = value.Replace($"{{{sourceTable}.{field}}}", fieldValue, StringComparison.Ordinal);
-        }
-
-        return value;
     }
 
     private static int? ResolveInt(int? configuredValue, string? configuredInputKey, Dictionary<string, string> inputs, string fallbackKey)
@@ -152,10 +136,6 @@ public class RuleEngine
 
         return null;
     }
-
-    private static bool IsLocked(TaskTemplate template, string tableKey, string fieldName) =>
-        template.LockedFields.TryGetValue(tableKey, out var fields)
-        && fields.Contains(fieldName, StringComparer.Ordinal);
 
     private static void EnsureHeaders(XmlTable table, XmlRow row)
     {

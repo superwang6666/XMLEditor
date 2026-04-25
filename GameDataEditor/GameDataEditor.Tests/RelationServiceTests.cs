@@ -1,5 +1,6 @@
 using GameDataEditor.Core.Models;
 using GameDataEditor.Core.Services;
+using GameDataEditor.Core.Enums;
 
 namespace GameDataEditor.Tests;
 
@@ -12,8 +13,8 @@ public class RelationServiceTests
         {
             Relations =
             [
-                new RelationRule { RuleType = "Excel", Value = "inputName", TargetTable = "goods", TargetField = "Name" },
-                new RelationRule { RuleType = "Formula", Expression = "{goods.ID}-{inputName}", TargetTable = "goods", TargetField = "Code" }
+                new RelationRule { RuleType = RuleType.Excel, Value = "inputName", TargetTable = "goods", TargetField = "Name" },
+                new RelationRule { RuleType = RuleType.Formula, Expression = "{goods.ID}-{inputName}", TargetTable = "goods", TargetField = "Code" }
             ]
         };
         var row = new XmlRow { SourceTableKey = "goods", NodeName = "Item", Fields = { ["ID"] = "100" } };

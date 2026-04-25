@@ -1,3 +1,4 @@
+using GameDataEditor.Core.Enums;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -10,7 +11,7 @@ public class RelationService
         {
             if (!generatedByTable.TryGetValue(relation.TargetTable, out var targets))
                 continue;
-            if (IsLocked(template, relation.TargetTable, relation.TargetField))
+            if (template.IsFieldLocked(relation.TargetTable, relation.TargetField))
                 continue;
 
             foreach (var target in targets)
@@ -26,11 +27,13 @@ public class RelationService
     {
         return relation.RuleType switch
         {
-            "FixedValue" => relation.Value ?? string.Empty,
-            "Excel" => ResolveInput(relation, inputs),
-            "Formula" => ApplyTokens(relation.Expression ?? string.Empty, rows, target, inputs),
-            "Multiplier" => Multiply(GetSourceValue(relation, rows), relation.Multiplier),
-            "Concat" => Concat(relation, rows, target, inputs),
+            RuleType.FixedValue => relation.Value ?? string.Empty,
+            RuleType.Excel => ResolveInput(relation, inputs),
+            RuleType.Formula => TokenSubstitutor.Apply(relation.Expression ?? string.Empty, inputs, target, rows),
+            RuleType.Multiplier => Multiply(GetSourceValue(relation, rows), relation.Multiplier),
+            RuleType.Concat => Concat(relation, rows, target, inputs),
+            // TODO: full AutoId requires IdGenerateService injection; treat as Copy for now
+            RuleType.AutoId => GetSourceValue(relation, rows),
             _ => GetSourceValue(relation, rows)
         };
     }
@@ -56,25 +59,6 @@ public class RelationService
         return string.Join(relation.Separator, parts.Select(p => ResolveToken(p, rows, target, inputs)));
     }
 
-    private static string ApplyTokens(string expression, Dictionary<string, List<XmlRow>> rows, XmlRow target, Dictionary<string, string> inputs)
-    {
-        var result = expression;
-        foreach (var (key, value) in inputs)
-            result = result.Replace($"{{{key}}}", value, StringComparison.OrdinalIgnoreCase);
-        foreach (var (key, value) in target.Fields)
-            result = result.Replace($"{{{key}}}", value, StringComparison.Ordinal);
-        foreach (var (tableKey, tableRows) in rows)
-        {
-            var first = tableRows.FirstOrDefault();
-            if (first is null)
-                continue;
-            foreach (var (field, value) in first.Fields)
-                result = result.Replace($"{{{tableKey}.{field}}}", value, StringComparison.Ordinal);
-        }
-
-        return result;
-    }
-
     private static string ResolveToken(string token, Dictionary<string, List<XmlRow>> rows, XmlRow target, Dictionary<string, string> inputs)
     {
         if (token.StartsWith("$", StringComparison.Ordinal))
@@ -91,8 +75,4 @@ public class RelationService
 
     private static string Multiply(string raw, decimal multiplier) =>
         decimal.TryParse(raw, out var number) ? (number * multiplier).ToString("0.####") : string.Empty;
-
-    private static bool IsLocked(TaskTemplate template, string tableKey, string fieldName) =>
-        template.LockedFields.TryGetValue(tableKey, out var fields)
-        && fields.Contains(fieldName, StringComparer.Ordinal);
 }

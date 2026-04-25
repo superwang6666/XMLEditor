@@ -37,7 +37,7 @@ public class PatchServiceTests
     }
 
     [Fact]
-    public void Requires_marker_instead_of_line_range()
+    public void Requires_marker_or_line_range()
     {
         var path = Path.GetTempFileName();
         File.WriteAllLines(path, ["<Activity ID=\"1\" Reward=\"A\"/>"]);
@@ -48,6 +48,33 @@ public class PatchServiceTests
         var ex = Assert.Throws<InvalidOperationException>(() => new PatchService().BuildPatchFragment(table, task, op));
 
         Assert.Contains("找不到 Patch 标签区块", ex.Message);
+    }
+
+    [Fact]
+    public void Falls_back_to_line_range_when_no_marker_found()
+    {
+        var path = Path.GetTempFileName();
+        File.WriteAllLines(path, ["<Activity ID=\"1\" Reward=\"A\"/>", "<Activity ID=\"2\" Reward=\"B\"/>"]);
+        var table = new XmlTable { TableKey = "activity", FilePath = path };
+        var template = new TaskTemplate
+        {
+            PatchOptions = new PatchTemplateOptions { FallbackToLineRange = true },
+            ExcelMappings = [new ExcelMapping { InputKey = "reward", TargetTable = "activity", TargetField = "Reward" }]
+        };
+        var task = new GenerationTask
+        {
+            Template = template,
+            Inputs = new() { ["patchName"] = "missing", ["startLine"] = "2", ["endLine"] = "2", ["reward"] = "C" }
+        };
+        var op = new TableOperationRule { TableKey = "activity" };
+
+        var fragment = new PatchService().BuildPatchFragment(table, task, op);
+
+        Assert.Single(fragment.Rows);
+        Assert.Equal("2", fragment.Rows[0].Get("ID"));
+        Assert.Equal("C", fragment.Rows[0].Get("Reward"));
+        Assert.Equal(2, fragment.SourceStartLine);
+        Assert.Equal(2, fragment.SourceEndLine);
     }
 
     [Fact]

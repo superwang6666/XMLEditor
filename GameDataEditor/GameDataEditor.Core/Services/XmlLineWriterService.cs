@@ -54,7 +54,14 @@ public class XmlLineWriterService
                 ExportAddedRows(table, Path.Combine(outputFolder, $"{table.TableKey}_added.xml"));
 
             foreach (var fragment in table.PatchFragments)
-                ExportPatchFragment(fragment, table.Headers, Path.Combine(outputFolder, $"{table.TableKey}_patch.xml"));
+                ExportPatchFragment(fragment, table.Headers,
+                    Path.Combine(outputFolder, $"{table.TableKey}_{SanitizeFileName(fragment.PatchName)}_patch.xml"));
         }
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        return string.Concat(name.Select(c => invalid.Contains(c) ? '_' : c));
     }
 }

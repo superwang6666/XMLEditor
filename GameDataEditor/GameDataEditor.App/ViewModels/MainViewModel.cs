@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GameDataEditor.Core.Enums;
 using GameDataEditor.Core.Models;
 using GameDataEditor.Core.Services;
 using Microsoft.Win32;
@@ -63,16 +64,17 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string rewardRange = string.Empty;
     [ObservableProperty] private string patchMarkerFormat = "ChineseName";
     [ObservableProperty] private bool patchUseMarkerFirst = true;
+    [ObservableProperty] private bool patchAllowLineRangeFallback = true;
     [ObservableProperty] private bool patchAllowAppendRows = true;
     [ObservableProperty] private bool patchAllowDeleteRows;
     [ObservableProperty] private bool patchAllowRenameNode;
 
-    public string CurrentMode => GetSelectedTemplate()?.Mode ?? "Add";
+    public TemplateMode CurrentMode => GetSelectedTemplate()?.Mode ?? TemplateMode.Add;
 
     public string CurrentModeText => CurrentMode switch
     {
-        "Modify" => "修改模式 / Patch",
-        "Mixed" => "混合模式",
+        TemplateMode.Modify => "修改模式 / Patch",
+        TemplateMode.Mixed => "混合模式",
         _ => "新增制作模式"
     };
 
@@ -80,8 +82,8 @@ public partial class MainViewModel : ObservableObject
 
     public string CurrentModeHelp => CurrentMode switch
     {
-        "Modify" => "用于修改活动或已有配置。必须通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
-        "Mixed" => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
+        TemplateMode.Modify => "用于修改活动或已有配置。必须通过 BEGIN_PATCH / END_PATCH 标签定位区块。",
+        TemplateMode.Mixed => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
         _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会按表生成新增 XML 行。"
     };
 
@@ -101,9 +103,9 @@ public partial class MainViewModel : ObservableObject
     {
         var nextMode = CurrentMode switch
         {
-            "Add" => "Modify",
-            "Modify" => "Mixed",
-            _ => "Add"
+            TemplateMode.Add => TemplateMode.Modify,
+            TemplateMode.Modify => TemplateMode.Mixed,
+            _ => TemplateMode.Add
         };
         SelectFirstTemplateByMode(nextMode);
     }
@@ -213,11 +215,11 @@ public partial class MainViewModel : ObservableObject
     private void AddOperation() => DesignerOperations.Add(new TableOperationRule
     {
         OperationId = $"op_{DesignerOperations.Count + 1}",
-        OperationType = CurrentMode == "Modify" ? "Modify" : "Add",
+        OperationType = CurrentMode == TemplateMode.Modify ? OperationType.Modify : OperationType.Add,
         TableKey = DesignerMainTable,
         IdField = DesignerMainIdField,
-        LoopStartInputKey = "rewardStart",
-        LoopEndInputKey = "rewardEnd"
+        LoopStartInputKey = WellKnownInputKeys.RewardStart,
+        LoopEndInputKey = WellKnownInputKeys.RewardEnd
     });
 
     [RelayCommand]
@@ -226,7 +228,8 @@ public partial class MainViewModel : ObservableObject
         ExcelColumn = "column",
         InputKey = "column",
         TargetTable = DesignerMainTable,
-        TargetField = "Field"
+        TargetField = "Field",
+        DefaultValue = string.Empty
     });
 
     [RelayCommand]
@@ -236,7 +239,7 @@ public partial class MainViewModel : ObservableObject
         SourceField = DesignerMainIdField,
         TargetTable = DesignerMainTable,
         TargetField = DesignerMainIdField,
-        RuleType = "Copy"
+        RuleType = RuleType.Copy
     });
 
     [RelayCommand]
@@ -397,7 +400,7 @@ public partial class MainViewModel : ObservableObject
         if (_templates.Count == 0)
             AddTemplate(CreateFallbackTemplate());
 
-        SelectFirstTemplateByMode("Add");
+        SelectFirstTemplateByMode(TemplateMode.Add);
     }
 
     private void AddTemplate(TaskTemplate template)
@@ -408,11 +411,11 @@ public partial class MainViewModel : ObservableObject
         _templates[template.TemplateId] = template;
         var existing = Templates.FirstOrDefault(t => t.TemplateId == template.TemplateId);
         if (existing is null)
-            Templates.Add(new TemplateDisplay { TemplateId = template.TemplateId, TemplateName = template.TemplateName, Mode = template.Mode });
+            Templates.Add(new TemplateDisplay { TemplateId = template.TemplateId, TemplateName = template.TemplateName, Mode = template.Mode.ToString() });
         else
         {
             existing.TemplateName = template.TemplateName;
-            existing.Mode = template.Mode;
+            existing.Mode = template.Mode.ToString();
         }
 
         SelectedTemplateId = template.TemplateId;
@@ -427,7 +430,7 @@ public partial class MainViewModel : ObservableObject
         DesignerTemplateId = template.TemplateId;
         DesignerTemplateName = template.TemplateName;
         DesignerDescription = template.Description;
-        DesignerMode = template.Mode;
+        DesignerMode = template.Mode.ToString();
         DesignerRequiredTables = string.Join(", ", template.RequiredTables);
         DesignerMainTable = template.MainTable;
         DesignerMainIdField = template.MainIdField;
@@ -456,6 +459,7 @@ public partial class MainViewModel : ObservableObject
         var patch = template.PatchOptions ?? new PatchTemplateOptions();
         PatchMarkerFormat = patch.MarkerFormat;
         PatchUseMarkerFirst = patch.UseMarkerFirst;
+        PatchAllowLineRangeFallback = patch.FallbackToLineRange;
         PatchAllowAppendRows = patch.AllowAppendRows;
         PatchAllowDeleteRows = patch.AllowDeleteRows;
         PatchAllowRenameNode = patch.AllowRenameNode;
@@ -470,7 +474,7 @@ public partial class MainViewModel : ObservableObject
         template.TemplateId = DesignerTemplateId.Trim();
         template.TemplateName = DesignerTemplateName.Trim();
         template.Description = DesignerDescription;
-        template.Mode = string.IsNullOrWhiteSpace(DesignerMode) ? "Add" : DesignerMode.Trim();
+        template.Mode = Enum.TryParse<TemplateMode>(DesignerMode.Trim(), out var parsedMode) ? parsedMode : TemplateMode.Add;
         template.RequiredTables = SplitCsv(DesignerRequiredTables);
         template.MainTable = DesignerMainTable.Trim();
         template.MainIdField = string.IsNullOrWhiteSpace(DesignerMainIdField) ? "ID" : DesignerMainIdField.Trim();
@@ -497,7 +501,7 @@ public partial class MainViewModel : ObservableObject
         {
             MarkerFormat = PatchMarkerFormat,
             UseMarkerFirst = true,
-            FallbackToLineRange = false,
+            FallbackToLineRange = PatchAllowLineRangeFallback,
             AllowAppendRows = PatchAllowAppendRows,
             AllowDeleteRows = PatchAllowDeleteRows,
             AllowRenameNode = PatchAllowRenameNode
@@ -510,9 +514,9 @@ public partial class MainViewModel : ObservableObject
         NotifyModeProperties();
     }
 
-    private void SelectFirstTemplateByMode(string mode)
+    private void SelectFirstTemplateByMode(TemplateMode mode)
     {
-        var template = _templates.Values.FirstOrDefault(t => string.Equals(t.Mode, mode, StringComparison.OrdinalIgnoreCase));
+        var template = _templates.Values.FirstOrDefault(t => t.Mode == mode);
         if (template is null)
         {
             Log($"没有找到 {mode} 模式模板。可以导入模板 JSON，或在模板设计器修改当前模板 Mode。");
@@ -567,25 +571,10 @@ public partial class MainViewModel : ObservableObject
 
     public void AddExcelMappingFields(string tableKey, IEnumerable<string> fields)
     {
-        var added = 0;
-        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
-        {
-            if (DesignerExcelMappings.Any(v =>
-                    string.Equals(v.TargetTable, tableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.TargetField, field, StringComparison.Ordinal)))
-                continue;
-
-            DesignerExcelMappings.Add(new ExcelMapping
-            {
-                ExcelColumn = field,
-                InputKey = field,
-                TargetTable = tableKey,
-                TargetField = field,
-                Required = false
-            });
-            added++;
-        }
-
+        var added = AddDistinctFields(
+            DesignerExcelMappings, fields,
+            field => new ExcelMapping { ExcelColumn = field, InputKey = field, TargetTable = tableKey, TargetField = field },
+            (v, field) => string.Equals(v.TargetTable, tableKey, StringComparison.Ordinal) && string.Equals(v.TargetField, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"Excel 映射没有新增：{tableKey} 中选择的字段已存在。"
             : $"已添加 Excel 映射：{tableKey} +{added} 个字段。");
@@ -593,24 +582,10 @@ public partial class MainViewModel : ObservableObject
 
     public void AddIdRuleFields(string tableKey, IEnumerable<string> fields)
     {
-        var added = 0;
-        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
-        {
-            if (DesignerIdRules.Any(v =>
-                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
-                continue;
-
-            DesignerIdRules.Add(new IdRule
-            {
-                TableKey = tableKey,
-                FieldName = field,
-                Mode = "AutoIncrement",
-                Step = 1
-            });
-            added++;
-        }
-
+        var added = AddDistinctFields(
+            DesignerIdRules, fields,
+            field => new IdRule { TableKey = tableKey, FieldName = field, Mode = "AutoIncrement", Step = 1 },
+            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"ID 规则没有新增：{tableKey} 中选择的字段已存在。"
             : $"已添加 ID 规则：{tableKey} +{added} 个字段。");
@@ -635,37 +610,24 @@ public partial class MainViewModel : ObservableObject
         foreach (var idField in ids)
         {
             var loopField = loops.Count == 0 ? null : loops[Math.Min(ids.IndexOf(idField), loops.Count - 1)];
+            var resolvedOpType = string.IsNullOrWhiteSpace(operationType)
+                ? (CurrentMode == TemplateMode.Modify ? OperationType.Modify : OperationType.Add)
+                : (Enum.TryParse<OperationType>(operationType, out var opType) ? opType : OperationType.Add);
             DesignerOperations.Add(new TableOperationRule
             {
                 OperationId = $"op_{DesignerOperations.Count + 1}",
-                OperationType = string.IsNullOrWhiteSpace(operationType) ? (CurrentMode == "Modify" ? "Modify" : "Add") : operationType,
+                OperationType = resolvedOpType,
                 TableKey = tableKey,
                 RowNodeName = GetRowNodeNameForTable(tableKey),
                 IdField = idField,
                 LoopField = loopField,
-                LoopStartInputKey = "rewardStart",
-                LoopEndInputKey = "rewardEnd",
+                LoopStartInputKey = WellKnownInputKeys.RewardStart,
+                LoopEndInputKey = WellKnownInputKeys.RewardEnd,
                 PatchNameInputKey = string.IsNullOrWhiteSpace(patchNameInputKey) ? null : patchNameInputKey
             });
         }
 
         Log($"已添加多表操作：{tableKey} +{ids.Count} 个 ID 字段。");
-        /*
-        DesignerOperations.Add(new TableOperationRule
-        {
-            OperationId = $"op_{DesignerOperations.Count + 1}",
-            OperationType = string.IsNullOrWhiteSpace(operationType) ? (CurrentMode == "Modify" ? "Modify" : "Add") : operationType,
-            TableKey = tableKey,
-            RowNodeName = GetRowNodeNameForTable(tableKey),
-            IdField = string.IsNullOrWhiteSpace(idField) ? DesignerMainIdField : idField,
-            LoopField = string.IsNullOrWhiteSpace(loopField) ? null : loopField,
-            LoopStartInputKey = "rewardStart",
-            LoopEndInputKey = "rewardEnd",
-            PatchNameInputKey = string.IsNullOrWhiteSpace(patchNameInputKey) ? null : patchNameInputKey
-        });
-
-        Log($"已添加多表操作：{tableKey}.{idField}。");
-        */
     }
 
     public void AddRelations(string sourceTable, string sourceField, string targetTable, IEnumerable<string> targetFields, string ruleType, decimal multiplier)
@@ -686,7 +648,7 @@ public partial class MainViewModel : ObservableObject
                 SourceField = sourceField,
                 TargetTable = targetTable,
                 TargetField = targetField,
-                RuleType = string.IsNullOrWhiteSpace(ruleType) ? "Copy" : ruleType,
+                RuleType = string.IsNullOrWhiteSpace(ruleType) || !Enum.TryParse<RuleType>(ruleType, out var rt) ? RuleType.Copy : rt,
                 Multiplier = multiplier
             });
             added++;
@@ -699,23 +661,10 @@ public partial class MainViewModel : ObservableObject
 
     public void AddDefaultValueFields(string tableKey, IEnumerable<string> fields)
     {
-        var added = 0;
-        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
-        {
-            if (DesignerDefaultValues.Any(v =>
-                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
-                continue;
-
-            DesignerDefaultValues.Add(new TemplateDefaultValueRow
-            {
-                TableKey = tableKey,
-                FieldName = field,
-                Value = string.Empty
-            });
-            added++;
-        }
-
+        var added = AddDistinctFields(
+            DesignerDefaultValues, fields,
+            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = string.Empty },
+            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"默认值字段没有新增：{tableKey} 中选择的字段已存在。"
             : $"已添加默认值字段：{tableKey} +{added} 个。");
@@ -723,25 +672,28 @@ public partial class MainViewModel : ObservableObject
 
     public void AddLockedFields(string tableKey, IEnumerable<string> fields)
     {
-        var added = 0;
-        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
-        {
-            if (DesignerLockedFields.Any(v =>
-                    string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.FieldName, field, StringComparison.Ordinal)))
-                continue;
-
-            DesignerLockedFields.Add(new LockedFieldRow
-            {
-                TableKey = tableKey,
-                FieldName = field
-            });
-            added++;
-        }
-
+        var added = AddDistinctFields(
+            DesignerLockedFields, fields,
+            field => new LockedFieldRow { TableKey = tableKey, FieldName = field },
+            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"锁定字段没有新增：{tableKey} 中选择的字段已存在。"
             : $"已添加锁定字段：{tableKey} +{added} 个。");
+    }
+
+    public string BuildAddedRowsText()
+    {
+        var builder = new StringBuilder();
+        foreach (var group in AddedRows.GroupBy(r => r.SourceTableKey))
+        {
+            var headers = _tables.TryGetValue(group.Key, out var table)
+                ? table.Headers
+                : group.SelectMany(r => r.Fields.Keys).Distinct(StringComparer.Ordinal).ToList();
+            foreach (var row in group)
+                builder.AppendLine(_writer.BuildElementLine(row, headers));
+        }
+
+        return builder.ToString().TrimEnd();
     }
 
     private void RefreshPreviewRows()
@@ -762,7 +714,7 @@ public partial class MainViewModel : ObservableObject
             foreach (var row in table.PreviewRows)
                 PreviewRows.Add(row);
 
-            AddTableView(PreviewTableViews, table.TableKey, table.Headers, table.PreviewRows);
+            AddTableView(PreviewTableViews, table.TableKey, table.Headers.ToList(), table.PreviewRows);
         }
 
         foreach (var column in columns)
@@ -780,7 +732,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var group in AddedRows.GroupBy(r => string.IsNullOrWhiteSpace(r.SourceTableKey) ? "(unknown)" : r.SourceTableKey).OrderBy(g => g.Key))
         {
             var table = _tables.GetValueOrDefault(group.Key);
-            AddTableView(AddedTableViews, group.Key, table?.Headers ?? columns, group.ToList());
+            AddTableView(AddedTableViews, group.Key, table?.Headers.ToList() ?? columns, group.ToList());
         }
     }
 
@@ -887,18 +839,18 @@ public partial class MainViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(ActivityName))
         {
-            inputs["activityName"] = ActivityName.Trim();
+            inputs[WellKnownInputKeys.ActivityName] = ActivityName.Trim();
             inputs["活动名称"] = ActivityName.Trim();
-            inputs["patchName"] = ActivityName.Trim();
+            inputs[WellKnownInputKeys.PatchName] = ActivityName.Trim();
         }
 
         if (!string.IsNullOrWhiteSpace(RewardRange))
         {
-            inputs["rewardRange"] = RewardRange.Trim();
+            inputs[WellKnownInputKeys.RewardRange] = RewardRange.Trim();
             if (TryParseRewardRange(RewardRange, out var start, out var end))
             {
-                inputs["rewardStart"] = start.ToString();
-                inputs["rewardEnd"] = end.ToString();
+                inputs[WellKnownInputKeys.RewardStart] = start.ToString();
+                inputs[WellKnownInputKeys.RewardEnd] = end.ToString();
             }
         }
     }
@@ -1023,8 +975,25 @@ public partial class MainViewModel : ObservableObject
     {
         TemplateId = "empty",
         TemplateName = "空模板",
-        Mode = "Add"
+        Mode = TemplateMode.Add
     };
+
+    private static int AddDistinctFields<T>(
+        ObservableCollection<T> collection,
+        IEnumerable<string> fields,
+        Func<string, T> factory,
+        Func<T, string, bool> isDuplicate)
+    {
+        var added = 0;
+        foreach (var field in fields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
+        {
+            if (collection.Any(v => isDuplicate(v, field)))
+                continue;
+            collection.Add(factory(field));
+            added++;
+        }
+        return added;
+    }
 }
 
 internal static class ObservableCollectionExtensions

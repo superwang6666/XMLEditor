@@ -39,3 +39,5 @@ GameDataEditor/GameDataEditor.Config/bin/
 GameDataEditor/GameDataEditor.Config/obj/
 GameDataEditor/GameDataEditor.Tests/bin/
 GameDataEditor/GameDataEditor.Tests/obj/
+templateTest/title.json
+goods.xml

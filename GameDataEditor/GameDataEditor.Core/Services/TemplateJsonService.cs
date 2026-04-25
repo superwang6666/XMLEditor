@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using GameDataEditor.Core.Models;
 
 namespace GameDataEditor.Core.Services;
@@ -11,7 +12,8 @@ public class TemplateJsonService
         PropertyNameCaseInsensitive = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter() }
     };
 
     public TaskTemplate Load(string path) => Deserialize(File.ReadAllText(path, System.Text.Encoding.UTF8));
