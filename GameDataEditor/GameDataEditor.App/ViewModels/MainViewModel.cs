@@ -13,6 +13,7 @@ namespace GameDataEditor.App.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
+    #region 字段与服务
     private readonly LargeXmlScannerService _scanner = new();
     private readonly TemplateJsonService _templateJson = new();
     private readonly ExcelImportService _excelImport = new();
@@ -80,12 +81,16 @@ public partial class MainViewModel : ObservableObject
         TemplateMode.Mixed => "Excel 每行可通过 template / 模板 / 类型 / taskType 选择模板。",
         _ => "主要用于制作新物品。导入 XML 基础表和 Excel 后，预览会按表生成新增 XML 行。"
     };
+    #endregion
 
+    #region 构造函数
     public MainViewModel()
     {
         LoadDefaultConfig();
     }
+    #endregion
 
+    #region 命令 — 模板选择与任务
     partial void OnSelectedTemplateIdChanged(string value)
     {
         LoadDesignerFromSelectedTemplate();
@@ -117,7 +122,9 @@ public partial class MainViewModel : ObservableObject
         ResequenceTasks();
         Log($"已关闭任务：{task.TaskName}");
     }
+    #endregion
 
+    #region 命令 — 导入与模板生命周期
     [RelayCommand]
     private void ImportXml()
     {
@@ -230,7 +237,9 @@ public partial class MainViewModel : ObservableObject
         ApplyDesignerToTemplate();
         Log($"模板设计器已应用：{DesignerTemplateName}");
     }
+    #endregion
 
+    #region 命令 — 设计器与执行
     [RelayCommand]
     private void AddManualTask()
     {
@@ -398,7 +407,9 @@ public partial class MainViewModel : ObservableObject
         _writer.ExportAll(_tables, output);
         Log($"已导出到：{output}");
     }
+    #endregion
 
+    #region XML 加载与字段检测
     public List<XmlTable> LoadXmlFiles(IEnumerable<string> files)
     {
         var loadedTables = new List<XmlTable>();
@@ -567,7 +578,9 @@ public partial class MainViewModel : ObservableObject
             ?? table.Headers.FirstOrDefault(h => h.EndsWith("id", StringComparison.OrdinalIgnoreCase))
             ?? "ID";
     }
+    #endregion
 
+    #region 配置与模板管理
     private void LoadDefaultConfig()
     {
         var baseDir = AppContext.BaseDirectory;
@@ -815,7 +828,9 @@ public partial class MainViewModel : ObservableObject
 
     private TaskTemplate? GetSelectedTemplate() =>
         _templates.TryGetValue(SelectedTemplateId, out var template) ? template : null;
+    #endregion
 
+    #region 设计器多字段操作与表显示
     private void UpsertTableDisplay(XmlTable table)
     {
         var existing = XmlFiles.FirstOrDefault(f => f.TableKey == table.TableKey);
@@ -957,7 +972,9 @@ public partial class MainViewModel : ObservableObject
             ? $"默认/锁定字段没有新增：{tableKey} 中选择的字段已存在。"
             : $"已添加默认/锁定字段：{tableKey} +{added} 个。");
     }
+    #endregion
 
+    #region 输出、用户输入与工具
     public string BuildAddedRowsText()
     {
         var builder = new StringBuilder();
@@ -1276,6 +1293,7 @@ public partial class MainViewModel : ObservableObject
         }
         return added;
     }
+    #endregion
 }
 
 internal static class ObservableCollectionExtensions
