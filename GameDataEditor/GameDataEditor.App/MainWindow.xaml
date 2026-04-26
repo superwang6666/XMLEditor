@@ -24,7 +24,7 @@
         <!-- 主体：左侧图标栏 + 右侧内容 -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="60"/>
+                <ColumnDefinition x:Name="SidebarColumn" Width="60"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -33,59 +33,107 @@
                     Background="#F3F3F3"
                     BorderBrush="#E0E0E0"
                     BorderThickness="0,0,1,0">
-                <StackPanel VerticalAlignment="Top" Margin="0,8,0,0">
-
-                    <ui:Button Appearance="Transparent"
-                               Width="48" Height="48"
-                               Margin="6,2"
-                               ToolTip="导入模板"
-                               Command="{Binding ImportTemplatesCommand}">
-                        <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="18"/>
+                <DockPanel>
+                    <!-- 汉堡展开/收起按钮 -->
+                    <ui:Button DockPanel.Dock="Top"
+                               Appearance="Transparent"
+                               Width="44" Height="34"
+                               HorizontalAlignment="Left"
+                               Margin="8,8,0,4"
+                               ToolTip="展开/收起侧边栏"
+                               Click="ToggleSidebar_Click">
+                        <ui:SymbolIcon Symbol="Navigation24" FontSize="15"/>
                     </ui:Button>
 
-                    <ui:Button Appearance="Transparent"
-                               Width="48" Height="48"
-                               Margin="6,2"
-                               ToolTip="导入 Excel"
-                               Command="{Binding ImportExcelCommand}">
-                        <ui:SymbolIcon Symbol="TableAdd24" FontSize="18"/>
-                    </ui:Button>
-
-                    <Rectangle Height="1" Margin="8,6" Fill="#E0E0E0"/>
-
-                    <ui:Button Appearance="Transparent"
-                               Width="48" Height="48"
-                               Margin="6,2"
-                               ToolTip="预览结果"
-                               Command="{Binding PreviewTasksCommand}">
-                        <ui:SymbolIcon Symbol="Eye24" FontSize="18"/>
-                    </ui:Button>
-
-                    <ui:Button Appearance="Primary"
-                               Width="48" Height="48"
-                               Margin="6,2"
-                               ToolTip="执行生成"
-                               Command="{Binding ExecuteTasksCommand}">
-                        <ui:SymbolIcon Symbol="Play24" FontSize="18"/>
-                    </ui:Button>
-
-                    <ui:Button Appearance="Transparent"
-                               Width="48" Height="48"
-                               Margin="6,2"
-                               ToolTip="导出片段"
-                               Command="{Binding ExportCommand}">
-                        <ui:SymbolIcon Symbol="ArrowExportUp24" FontSize="18"/>
-                    </ui:Button>
-
-                    <Rectangle Height="1" Margin="8,6" Fill="#E0E0E0"/>
-
-                    <TextBlock Text="{Binding StatusText}"
+                    <!-- 状态文字固定在底部 -->
+                    <TextBlock DockPanel.Dock="Bottom"
+                               Text="{Binding StatusText}"
                                TextWrapping="Wrap"
-                               Margin="4,4"
-                               FontSize="10"
+                               Margin="6,6"
+                               FontSize="9"
                                Foreground="#516070"
                                TextAlignment="Center"/>
-                </StackPanel>
+
+                    <!-- 功能按钮 -->
+                    <StackPanel Margin="0,4,0,0">
+                        <ui:Button x:Name="BtnImportTemplates"
+                                   Appearance="Transparent"
+                                   Width="48" Height="40"
+                                   HorizontalAlignment="Center"
+                                   HorizontalContentAlignment="Center"
+                                   Margin="0,2"
+                                   ToolTip="导入模板"
+                                   Command="{Binding ImportTemplatesCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="16"/>
+                                <TextBlock x:Name="LblImportTemplates" Text="导入模板"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <ui:Button x:Name="BtnImportExcel"
+                                   Appearance="Transparent"
+                                   Width="48" Height="40"
+                                   HorizontalAlignment="Center"
+                                   HorizontalContentAlignment="Center"
+                                   Margin="0,2"
+                                   ToolTip="导入 Excel"
+                                   Command="{Binding ImportExcelCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="TableAdd24" FontSize="16"/>
+                                <TextBlock x:Name="LblImportExcel" Text="导入 Excel"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <Rectangle Height="1" Margin="8,6" Fill="#E0E0E0"/>
+
+                        <ui:Button x:Name="BtnPreview"
+                                   Appearance="Transparent"
+                                   Width="48" Height="40"
+                                   HorizontalAlignment="Center"
+                                   HorizontalContentAlignment="Center"
+                                   Margin="0,2"
+                                   ToolTip="预览结果"
+                                   Command="{Binding PreviewTasksCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Eye24" FontSize="16"/>
+                                <TextBlock x:Name="LblPreview" Text="预览结果"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <ui:Button x:Name="BtnExecute"
+                                   Appearance="Primary"
+                                   Width="48" Height="40"
+                                   HorizontalAlignment="Center"
+                                   HorizontalContentAlignment="Center"
+                                   Margin="0,2"
+                                   ToolTip="执行生成"
+                                   Command="{Binding ExecuteTasksCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Play24" FontSize="16"/>
+                                <TextBlock x:Name="LblExecute" Text="执行生成"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <ui:Button x:Name="BtnExport"
+                                   Appearance="Transparent"
+                                   Width="48" Height="40"
+                                   HorizontalAlignment="Center"
+                                   HorizontalContentAlignment="Center"
+                                   Margin="0,2"
+                                   ToolTip="导出片段"
+                                   Command="{Binding ExportCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowExportUp24" FontSize="16"/>
+                                <TextBlock x:Name="LblExport" Text="导出片段"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ui:Button>
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <!-- 右侧主内容区 -->

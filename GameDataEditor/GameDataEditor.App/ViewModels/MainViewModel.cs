@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameDataEditor.Core.Enums;
@@ -22,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     private readonly Dictionary<string, TaskTemplate> _templates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _templateFilePaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressTemplateXmlLoad;
+    private AppSettings _settings = new();
 
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
     public ObservableCollection<XmlRow> PreviewRows { get; } = new();
@@ -62,6 +64,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string referencePreviewText = "导入 XML 后，这里会显示当前模板相关表的参考样例行。";
     [ObservableProperty] private string statusText = "新增制作模式就绪";
     [ObservableProperty] private bool useMixedTemplateMode;
+    [ObservableProperty] private string xmlRootFolder = string.Empty;
     [ObservableProperty] private string activityName = string.Empty;
     [ObservableProperty] private string rewardRange = string.Empty;
     [ObservableProperty] private string patchMarkerFormat = "ChineseName";
@@ -482,16 +485,101 @@ public partial class MainViewModel : ObservableObject
         if (GetSelectedTemplate() is not { SourceXmlFiles.Count: > 0 } template)
             return;
 
-        var files = template.SourceXmlFiles.Where(File.Exists).ToList();
+        var files = template.SourceXmlFiles
+            .Select(ResolveTemplateXmlPath)
+            .OfType<string>()
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         var missingCount = template.SourceXmlFiles.Count - files.Count;
         if (files.Count > 0)
         {
             LoadXmlFiles(files);
+            AutoFillConstantDefaultsAndLocks(template);
+            LoadDesignerFromSelectedTemplate();
             Log($"已为模板自动加载 XML：{template.TemplateName}（{files.Count} 个文件）。");
         }
 
         if (missingCount > 0)
             Log($"模板 {template.TemplateName} 有 {missingCount} 个 XML 文件路径不存在，请重新新建或保存模板。");
+    }
+
+    private void AutoFillConstantDefaultsAndLocks(TaskTemplate template)
+    {
+        var sampleSize = Math.Max(2, _settings.ConstantValueSampleRows);
+        var relevantTables = template.RequiredTables
+            .Concat(template.Operations.Select(o => o.TableKey))
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var added = 0;
+        foreach (var tableKey in relevantTables)
+        {
+            if (!_tables.TryGetValue(tableKey, out var table))
+                continue;
+
+            var sampleRows = table.PreviewRows.Take(sampleSize).ToList();
+            if (sampleRows.Count < 2)
+                continue;
+
+            foreach (var field in table.Headers
+                         .Concat(sampleRows.SelectMany(r => r.Fields.Keys))
+                         .Where(f => !string.IsNullOrWhiteSpace(f))
+                         .Distinct(StringComparer.Ordinal))
+            {
+                if (IsGeneratedOrUserInputField(template, tableKey, field))
+                    continue;
+
+                var values = sampleRows
+                    .Select(row => row.Fields.TryGetValue(field, out var value) ? value : null)
+                    .ToList();
+                if (values.Any(value => string.IsNullOrWhiteSpace(value)))
+                    continue;
+
+                var distinctValues = values.Distinct(StringComparer.Ordinal).ToList();
+                if (distinctValues.Count != 1)
+                    continue;
+
+                if (!template.DefaultValues.TryGetValue(tableKey, out var defaults))
+                    template.DefaultValues[tableKey] = defaults = new Dictionary<string, string>(StringComparer.Ordinal);
+
+                var hadDefault = defaults.ContainsKey(field);
+                defaults.TryAdd(field, distinctValues[0]!);
+
+                if (!template.LockedFields.TryGetValue(tableKey, out var lockedFields))
+                    template.LockedFields[tableKey] = lockedFields = new List<string>();
+
+                if (!lockedFields.Contains(field, StringComparer.Ordinal))
+                {
+                    lockedFields.Add(field);
+                    added++;
+                }
+                else if (!hadDefault)
+                {
+                    added++;
+                }
+            }
+        }
+
+        if (added > 0)
+            Log($"已从 XML 前 {sampleSize} 行自动识别默认且锁定字段：{added} 个。");
+    }
+
+    private static bool IsGeneratedOrUserInputField(TaskTemplate template, string tableKey, string field)
+    {
+        if (field.Equals(template.MainIdField, StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("ID", StringComparison.OrdinalIgnoreCase) ||
+            field.EndsWith("id", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return template.IdRules.Any(r => r.TableKey == tableKey && r.FieldName == field)
+            || template.Operations.Any(o => o.TableKey == tableKey && (o.IdField == field || o.LoopField == field))
+            || template.ExcelMappings.Any(m => m.TargetTable == tableKey && m.TargetField == field)
+            || template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field)
+            || template.FormulaRules.Any(r => r.TargetTable == tableKey && r.TargetField == field);
     }
 
     private static string ResolveIdField(XmlTable table)
@@ -507,6 +595,8 @@ public partial class MainViewModel : ObservableObject
     private void LoadDefaultConfig()
     {
         var baseDir = AppContext.BaseDirectory;
+        _settings = LoadAppSettings(Path.Combine(baseDir, "appsettings.json"));
+        XmlRootFolder = ResolveConfiguredXmlRoot(_settings.XmlRootFolder, baseDir);
         _tableDetect = TableDetectService.FromJsonFile(Path.Combine(baseDir, "table_detect_rules.json"));
 
         _suppressTemplateXmlLoad = true;
@@ -520,6 +610,52 @@ public partial class MainViewModel : ObservableObject
 
         SelectFirstTemplateByMode(TemplateMode.Add);
         LoadXmlFilesForSelectedTemplate();
+    }
+
+    private static AppSettings LoadAppSettings(string path)
+    {
+        if (!File.Exists(path))
+            return new AppSettings();
+
+        try
+        {
+            return JsonSerializer.Deserialize<AppSettings>(
+                File.ReadAllText(path, Encoding.UTF8),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new AppSettings();
+        }
+        catch
+        {
+            return new AppSettings();
+        }
+    }
+
+    private static string ResolveConfiguredXmlRoot(string configuredPath, string baseDir)
+    {
+        if (string.IsNullOrWhiteSpace(configuredPath))
+            return string.Empty;
+
+        return Path.GetFullPath(Path.IsPathRooted(configuredPath)
+            ? configuredPath
+            : Path.Combine(baseDir, configuredPath));
+    }
+
+    private string? ResolveTemplateXmlPath(string templatePath)
+    {
+        if (File.Exists(templatePath))
+            return templatePath;
+
+        if (string.IsNullOrWhiteSpace(XmlRootFolder) || !Directory.Exists(XmlRootFolder))
+            return null;
+
+        var fileName = Path.GetFileName(templatePath);
+        if (string.IsNullOrWhiteSpace(fileName))
+            return null;
+
+        var directPath = Path.Combine(XmlRootFolder, fileName);
+        if (File.Exists(directPath))
+            return directPath;
+
+        return Directory.EnumerateFiles(XmlRootFolder, fileName, SearchOption.AllDirectories).FirstOrDefault();
     }
 
     private static string GetUserTemplateFolder() =>
@@ -632,6 +768,38 @@ public partial class MainViewModel : ObservableObject
         NotifyModeProperties();
     }
 
+    private void MergeDesignerDefaultsAndLocks()
+    {
+        foreach (var row in DesignerDefaultValues
+                     .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
+                     .ToList())
+        {
+            if (DesignerLockedFields.Any(v =>
+                    string.Equals(v.TableKey, row.TableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.FieldName, row.FieldName, StringComparison.Ordinal)))
+                continue;
+
+            DesignerLockedFields.Add(new LockedFieldRow { TableKey = row.TableKey, FieldName = row.FieldName });
+        }
+
+        foreach (var row in DesignerLockedFields
+                     .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
+                     .ToList())
+        {
+            if (DesignerDefaultValues.Any(v =>
+                    string.Equals(v.TableKey, row.TableKey, StringComparison.Ordinal) &&
+                    string.Equals(v.FieldName, row.FieldName, StringComparison.Ordinal)))
+                continue;
+
+            DesignerDefaultValues.Add(new TemplateDefaultValueRow
+            {
+                TableKey = row.TableKey,
+                FieldName = row.FieldName,
+                Value = GetManualInputReferenceValue(row.TableKey, row.FieldName)
+            });
+        }
+    }
+
     private void ApplyDesignerToTemplate()
     {
         var previousTemplateId = SelectedTemplateId;
@@ -657,6 +825,7 @@ public partial class MainViewModel : ObservableObject
         template.Relations = DesignerRelations.ToList();
         template.IdRules = DesignerIdRules.ToList();
         template.FormulaRules = DesignerFormulaRules.ToList();
+        MergeDesignerDefaultsAndLocks();
         template.DefaultValues = DesignerDefaultValues
             .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
             .GroupBy(v => v.TableKey)
@@ -881,7 +1050,11 @@ public partial class MainViewModel : ObservableObject
     {
         var added = AddDistinctFields(
             DesignerDefaultValues, fields,
-            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = string.Empty },
+            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field) },
+            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
+        AddDistinctFields(
+            DesignerLockedFields, fields,
+            field => new LockedFieldRow { TableKey = tableKey, FieldName = field },
             (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"默认值字段没有新增：{tableKey} 中选择的字段已存在。"
@@ -893,6 +1066,10 @@ public partial class MainViewModel : ObservableObject
         var added = AddDistinctFields(
             DesignerLockedFields, fields,
             field => new LockedFieldRow { TableKey = tableKey, FieldName = field },
+            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
+        AddDistinctFields(
+            DesignerDefaultValues, fields,
+            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field) },
             (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"锁定字段没有新增：{tableKey} 中选择的字段已存在。"
@@ -1222,4 +1399,10 @@ internal static class ObservableCollectionExtensions
         foreach (var item in items)
             collection.Add(item);
     }
+}
+
+internal class AppSettings
+{
+    public string XmlRootFolder { get; set; } = string.Empty;
+    public int ConstantValueSampleRows { get; set; } = 3;
 }
