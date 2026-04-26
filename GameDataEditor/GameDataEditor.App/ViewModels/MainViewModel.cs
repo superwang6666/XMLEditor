@@ -26,20 +26,16 @@ public partial class MainViewModel : ObservableObject
     private AppSettings _settings = new();
 
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
-    public ObservableCollection<XmlRow> PreviewRows { get; } = new();
-    public ObservableCollection<XmlRow> AddedRows { get; } = new();
-    public ObservableCollection<TableRowsDisplay> PreviewTableViews { get; } = new();
-    public ObservableCollection<TableRowsDisplay> AddedTableViews { get; } = new();
+    public RowsOutput Preview { get; } = new();
+    public RowsOutput Added { get; } = new();
     public ObservableCollection<GenerationTask> Tasks { get; } = new();
     public ObservableCollection<TemplateDisplay> Templates { get; } = new();
     public ObservableCollection<string> Logs { get; } = new();
-    public ObservableCollection<string> PreviewColumns { get; } = new();
-    public ObservableCollection<string> AddedColumns { get; } = new();
     public ObservableCollection<string> AvailableTables { get; } = new();
     public ObservableCollection<TableOperationRule> DesignerOperations { get; } = new();
     public ObservableCollection<ExcelMapping> DesignerExcelMappings { get; } = new();
     public ObservableCollection<RelationRule> DesignerRelations { get; } = new();
-    public ObservableCollection<FieldDefaultRow> DesignerFieldDefaults { get; } = new();
+    public ObservableCollection<FieldDefaultRule> DesignerFieldDefaults { get; } = new();
     public ObservableCollection<IdRule> DesignerIdRules { get; } = new();
     public ObservableCollection<FormulaRule> DesignerFormulaRules { get; } = new();
     public ObservableCollection<ManualInputRow> ManualInputs { get; } = new();
@@ -66,12 +62,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string xmlRootFolder = string.Empty;
     [ObservableProperty] private string activityName = string.Empty;
     [ObservableProperty] private string rewardRange = string.Empty;
-    [ObservableProperty] private string patchMarkerFormat = "ChineseName";
-    [ObservableProperty] private bool patchUseMarkerFirst = true;
-    [ObservableProperty] private bool patchAllowLineRangeFallback = true;
-    [ObservableProperty] private bool patchAllowAppendRows = true;
-    [ObservableProperty] private bool patchAllowDeleteRows;
-    [ObservableProperty] private bool patchAllowRenameNode;
+    public PatchOptionsViewModel PatchOptions { get; } = new();
 
     public TemplateMode CurrentMode => GetSelectedTemplate()?.Mode ?? TemplateMode.Add;
 
@@ -294,7 +285,7 @@ public partial class MainViewModel : ObservableObject
     });
 
     [RelayCommand]
-    private void AddFieldDefault() => DesignerFieldDefaults.Add(new FieldDefaultRow
+    private void AddFieldDefault() => DesignerFieldDefaults.Add(new FieldDefaultRule
     {
         TableKey = DesignerMainTable,
         FieldName = "Field",
@@ -350,9 +341,7 @@ public partial class MainViewModel : ObservableObject
     {
         EnsureManualTaskForPreview();
         ApplyUserInputsToTasks();
-        AddedRows.Clear();
-        AddedColumns.Clear();
-        AddedTableViews.Clear();
+        Added.Clear();
         PatchPreviewText = string.Empty;
 
         if (Tasks.Count == 0)
@@ -366,13 +355,13 @@ public partial class MainViewModel : ObservableObject
         {
             LogTaskMessages(task, task.Messages);
             foreach (var row in task.PreviewAddedRows)
-                AddedRows.Add(row);
+                Added.Rows.Add(row);
             AppendPatchPreview(task.PreviewPatchFragments);
         }
 
         RefreshAddedColumns();
-        Log($"预览完成：新增 {AddedRows.Count} 行，Patch {Tasks.Sum(t => t.PreviewPatchFragments.Count)} 个。");
-        if (AddedRows.Count == 0 && Tasks.All(t => t.PreviewPatchFragments.Count == 0))
+        Log($"预览完成：新增 {Added.Rows.Count} 行，Patch {Tasks.Sum(t => t.PreviewPatchFragments.Count)} 个。");
+        if (Added.Rows.Count == 0 && Tasks.All(t => t.PreviewPatchFragments.Count == 0))
             Log("预览没有生成任何行。请检查 XML 是否导入、模板参与表是否匹配、快速填表必填项是否完整。");
     }
 
@@ -381,9 +370,7 @@ public partial class MainViewModel : ObservableObject
     {
         EnsureManualTaskForPreview();
         ApplyUserInputsToTasks();
-        AddedRows.Clear();
-        AddedColumns.Clear();
-        AddedTableViews.Clear();
+        Added.Clear();
         PatchPreviewText = string.Empty;
 
         if (Tasks.Count == 0)
@@ -396,7 +383,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var task in Tasks)
             LogTaskMessages(task, task.Messages);
         foreach (var row in _tables.Values.SelectMany(t => t.AddedRows))
-            AddedRows.Add(row);
+            Added.Rows.Add(row);
         foreach (var fragment in _tables.Values.SelectMany(t => t.PatchFragments))
             AppendPatchPreview(new[] { fragment });
         RefreshAddedColumns();
@@ -703,17 +690,9 @@ public partial class MainViewModel : ObservableObject
         DesignerFormulaRules.ReplaceWith(template.FormulaRules);
         RefreshManualInputs(template);
 
-        DesignerFieldDefaults.Clear();
-        foreach (var r in template.FieldDefaults)
-            DesignerFieldDefaults.Add(new FieldDefaultRow { TableKey = r.TableKey, FieldName = r.FieldName, Value = r.Value, IsLocked = r.IsLocked });
+        DesignerFieldDefaults.ReplaceWith(template.FieldDefaults);
 
-        var patch = template.PatchOptions ?? new PatchTemplateOptions();
-        PatchMarkerFormat = patch.MarkerFormat;
-        PatchUseMarkerFirst = patch.UseMarkerFirst;
-        PatchAllowLineRangeFallback = patch.FallbackToLineRange;
-        PatchAllowAppendRows = patch.AllowAppendRows;
-        PatchAllowDeleteRows = patch.AllowDeleteRows;
-        PatchAllowRenameNode = patch.AllowRenameNode;
+        PatchOptions.LoadFrom(template.PatchOptions);
 
         TemplateJsonText = _templateJson.Serialize(template);
         RefreshReferencePreview();
@@ -735,12 +714,7 @@ public partial class MainViewModel : ObservableObject
         DesignerFormulaRules.Clear();
         DesignerFieldDefaults.Clear();
         ManualInputs.Clear();
-        PatchMarkerFormat = "ChineseName";
-        PatchUseMarkerFirst = true;
-        PatchAllowLineRangeFallback = true;
-        PatchAllowAppendRows = true;
-        PatchAllowDeleteRows = false;
-        PatchAllowRenameNode = false;
+        PatchOptions.Reset();
         TemplateJsonText = string.Empty;
         ReferencePreviewText = "请选择模板。";
         NotifyModeProperties();
@@ -774,17 +748,8 @@ public partial class MainViewModel : ObservableObject
         template.FormulaRules = DesignerFormulaRules.ToList();
         template.FieldDefaults = DesignerFieldDefaults
             .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
-            .Select(v => new FieldDefaultRule { TableKey = v.TableKey, FieldName = v.FieldName, Value = v.Value ?? string.Empty, IsLocked = v.IsLocked })
             .ToList();
-        template.PatchOptions = new PatchTemplateOptions
-        {
-            MarkerFormat = PatchMarkerFormat,
-            UseMarkerFirst = true,
-            FallbackToLineRange = PatchAllowLineRangeFallback,
-            AllowAppendRows = PatchAllowAppendRows,
-            AllowDeleteRows = PatchAllowDeleteRows,
-            AllowRenameNode = PatchAllowRenameNode
-        };
+        template.PatchOptions = PatchOptions.ToModel();
 
         AddTemplate(template);
         TemplateJsonText = _templateJson.Serialize(template);
@@ -986,7 +951,7 @@ public partial class MainViewModel : ObservableObject
     {
         var added = AddDistinctFields(
             DesignerFieldDefaults, fields,
-            field => new FieldDefaultRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field), IsLocked = true },
+            field => new FieldDefaultRule { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field), IsLocked = true },
             (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
             ? $"默认/锁定字段没有新增：{tableKey} 中选择的字段已存在。"
@@ -996,7 +961,7 @@ public partial class MainViewModel : ObservableObject
     public string BuildAddedRowsText()
     {
         var builder = new StringBuilder();
-        foreach (var group in AddedRows.GroupBy(r => r.SourceTableKey))
+        foreach (var group in Added.Rows.GroupBy(r => r.SourceTableKey))
         {
             var headers = _tables.TryGetValue(group.Key, out var table)
                 ? table.Headers
@@ -1010,9 +975,7 @@ public partial class MainViewModel : ObservableObject
 
     private void RefreshPreviewRows()
     {
-        PreviewRows.Clear();
-        PreviewColumns.Clear();
-        PreviewTableViews.Clear();
+        Preview.Clear();
 
         var columns = new List<string>();
         foreach (var table in _tables.Values.OrderBy(t => t.TableKey))
@@ -1024,27 +987,27 @@ public partial class MainViewModel : ObservableObject
             }
 
             foreach (var row in table.PreviewRows)
-                PreviewRows.Add(row);
+                Preview.Rows.Add(row);
 
-            AddTableView(PreviewTableViews, table.TableKey, table.Headers.ToList(), table.PreviewRows);
+            AddTableView(Preview.TableViews, table.TableKey, table.Headers.ToList(), table.PreviewRows);
         }
 
         foreach (var column in columns)
-            PreviewColumns.Add(column);
+            Preview.Columns.Add(column);
     }
 
     private void RefreshAddedColumns()
     {
-        AddedColumns.Clear();
-        AddedTableViews.Clear();
-        var columns = AddedRows.SelectMany(r => r.Fields.Keys).Distinct(StringComparer.Ordinal).ToList();
+        Added.Columns.Clear();
+        Added.TableViews.Clear();
+        var columns = Added.Rows.SelectMany(r => r.Fields.Keys).Distinct(StringComparer.Ordinal).ToList();
         foreach (var column in columns)
-            AddedColumns.Add(column);
+            Added.Columns.Add(column);
 
-        foreach (var group in AddedRows.GroupBy(r => string.IsNullOrWhiteSpace(r.SourceTableKey) ? "(unknown)" : r.SourceTableKey).OrderBy(g => g.Key))
+        foreach (var group in Added.Rows.GroupBy(r => string.IsNullOrWhiteSpace(r.SourceTableKey) ? "(unknown)" : r.SourceTableKey).OrderBy(g => g.Key))
         {
             var table = _tables.GetValueOrDefault(group.Key);
-            AddTableView(AddedTableViews, group.Key, table?.Headers.ToList() ?? columns, group.ToList());
+            AddTableView(Added.TableViews, group.Key, table?.Headers.ToList() ?? columns, group.ToList());
         }
     }
 
@@ -1204,21 +1167,8 @@ public partial class MainViewModel : ObservableObject
 
     private void RefreshManualInputSamples()
     {
-        if (ManualInputs.Count == 0)
-            return;
-
-        var rows = ManualInputs.Select(input => new ManualInputRow
-        {
-            InputKey = input.InputKey,
-            ExcelColumn = input.ExcelColumn,
-            TargetTable = input.TargetTable,
-            TargetField = input.TargetField,
-            ReferenceValue = GetManualInputReferenceValue(input.TargetTable, input.TargetField),
-            Required = input.Required,
-            Value = input.Value
-        }).ToList();
-
-        ManualInputs.ReplaceWith(rows);
+        foreach (var input in ManualInputs)
+            input.ReferenceValue = GetManualInputReferenceValue(input.TargetTable, input.TargetField);
     }
 
     private string GetManualInputReferenceValue(string tableKey, string fieldName)

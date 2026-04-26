@@ -20,18 +20,18 @@ public partial class WorkbenchView : UserControl
     {
         if (_viewModel is not null)
         {
-            _viewModel.AddedTableViews.CollectionChanged -= TableViewsChanged;
-            _viewModel.PreviewTableViews.CollectionChanged -= TableViewsChanged;
+            _viewModel.Added.TableViews.CollectionChanged -= TableViewsChanged;
+            _viewModel.Preview.TableViews.CollectionChanged -= TableViewsChanged;
         }
 
         _viewModel = viewModel;
         if (_viewModel is null)
             return;
 
-        _viewModel.AddedTableViews.CollectionChanged += TableViewsChanged;
-        _viewModel.PreviewTableViews.CollectionChanged += TableViewsChanged;
-        RebuildTableTabs(AddedTablesTab, _viewModel.AddedTableViews);
-        RebuildTableTabs(PreviewTablesTab, _viewModel.PreviewTableViews);
+        _viewModel.Added.TableViews.CollectionChanged += TableViewsChanged;
+        _viewModel.Preview.TableViews.CollectionChanged += TableViewsChanged;
+        RebuildTableTabs(AddedTablesTab, _viewModel.Added.TableViews);
+        RebuildTableTabs(PreviewTablesTab, _viewModel.Preview.TableViews);
     }
 
     private void TableViewsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -39,8 +39,8 @@ public partial class WorkbenchView : UserControl
         if (_viewModel is null)
             return;
 
-        RebuildTableTabs(AddedTablesTab, _viewModel.AddedTableViews);
-        RebuildTableTabs(PreviewTablesTab, _viewModel.PreviewTableViews);
+        RebuildTableTabs(AddedTablesTab, _viewModel.Added.TableViews);
+        RebuildTableTabs(PreviewTablesTab, _viewModel.Preview.TableViews);
     }
 
     private static void RebuildTableTabs(TabControl tabControl, IEnumerable<TableRowsDisplay> tableViews)

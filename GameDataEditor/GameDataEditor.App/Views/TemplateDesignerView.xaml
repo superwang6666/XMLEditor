@@ -319,12 +319,12 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Text="标签格式" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding PatchMarkerFormat, UpdateSourceTrigger=PropertyChanged}"/>
-                        <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Content="必须优先使用标签定位" IsChecked="{Binding PatchUseMarkerFirst}" IsEnabled="False"/>
-                        <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="找不到标签时允许行号兜底" IsChecked="{Binding PatchAllowLineRangeFallback}"/>
-                        <CheckBox Grid.Row="3" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许向 Patch 区块追加行" IsChecked="{Binding PatchAllowAppendRows}"/>
-                        <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许删除行" IsChecked="{Binding PatchAllowDeleteRows}"/>
-                        <CheckBox Grid.Row="5" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许改节点名" IsChecked="{Binding PatchAllowRenameNode}"/>
+                        <TextBox Grid.Column="1" Text="{Binding PatchOptions.MarkerFormat, UpdateSourceTrigger=PropertyChanged}"/>
+                        <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Content="必须优先使用标签定位" IsChecked="{Binding PatchOptions.UseMarkerFirst}" IsEnabled="False"/>
+                        <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="找不到标签时允许行号兜底" IsChecked="{Binding PatchOptions.AllowLineRangeFallback}"/>
+                        <CheckBox Grid.Row="3" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许向 Patch 区块追加行" IsChecked="{Binding PatchOptions.AllowAppendRows}"/>
+                        <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许删除行" IsChecked="{Binding PatchOptions.AllowDeleteRows}"/>
+                        <CheckBox Grid.Row="5" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="允许改节点名" IsChecked="{Binding PatchOptions.AllowRenameNode}"/>
                     </Grid>
                 </TabItem>
 
