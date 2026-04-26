@@ -65,11 +65,10 @@ public class RuleEngine
 
     private static void ApplyDefaults(TaskTemplate template, string tableKey, XmlRow row)
     {
-        if (!template.DefaultValues.TryGetValue(tableKey, out var defaults))
-            return;
-
-        foreach (var (field, value) in defaults)
-            row.Set(field, value);
+        foreach (var r in template.FieldDefaults.Where(r =>
+            string.Equals(r.TableKey, tableKey, StringComparison.Ordinal) &&
+            !string.IsNullOrEmpty(r.Value)))
+            row.Set(r.FieldName, r.Value);
     }
 
     private static void ApplyExcelMappings(TaskTemplate template, Dictionary<string, string> inputs, string tableKey, XmlRow row)

@@ -42,6 +42,14 @@ public class ExcelMapping
     public bool Required { get; set; }
 }
 
+public class FieldDefaultRule
+{
+    public string TableKey { get; set; } = string.Empty;
+    public string FieldName { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public bool IsLocked { get; set; }
+}
+
 public class PatchTemplateOptions
 {
     public string MarkerFormat { get; set; } = "ChineseName";

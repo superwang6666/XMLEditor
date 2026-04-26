@@ -35,7 +35,7 @@ public class ValidationService
             foreach (var field in fields)
             {
                 var hasSource = task.Template.ExcelMappings.Any(m => m.TargetTable == tableKey && m.TargetField == field)
-                    || task.Template.DefaultValues.TryGetValue(tableKey, out var defaults) && defaults.ContainsKey(field)
+                    || task.Template.FieldDefaults.Any(r => string.Equals(r.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(r.FieldName, field, StringComparison.Ordinal) && !string.IsNullOrEmpty(r.Value))
                     || task.Template.IdRules.Any(r => r.TableKey == tableKey && r.FieldName == field)
                     || task.Template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field)
                     || task.Template.FormulaRules.Any(r => r.TargetTable == tableKey && r.TargetField == field);

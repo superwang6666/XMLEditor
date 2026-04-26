@@ -10,18 +10,11 @@ public partial class TemplateDesignerView : UserControl
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;
 
-    private void PickDefaultFields_Click(object sender, RoutedEventArgs e)
+    private void PickFieldDefaults_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new FieldPickerWindow(ViewModel) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true)
-            ViewModel.AddDefaultValueFields(dialog.SelectedTableKey, dialog.SelectedFields);
-    }
-
-    private void PickLockedFields_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new FieldPickerWindow(ViewModel) { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() == true)
-            ViewModel.AddLockedFields(dialog.SelectedTableKey, dialog.SelectedFields);
+            ViewModel.AddFieldDefaultFields(dialog.SelectedTableKey, dialog.SelectedFields);
     }
 
     private void PickExcelMappingFields_Click(object sender, RoutedEventArgs e)

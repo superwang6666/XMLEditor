@@ -21,17 +21,12 @@ public partial class TemplateDisplay : ObservableObject
     [ObservableProperty] private string mode = string.Empty;
 }
 
-public class TemplateDefaultValueRow
+public class FieldDefaultRow
 {
     public string TableKey { get; set; } = string.Empty;
     public string FieldName { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
-}
-
-public class LockedFieldRow
-{
-    public string TableKey { get; set; } = string.Empty;
-    public string FieldName { get; set; } = string.Empty;
+    public bool IsLocked { get; set; }
 }
 
 public class ManualInputRow

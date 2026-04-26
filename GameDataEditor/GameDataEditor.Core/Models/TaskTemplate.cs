@@ -13,8 +13,7 @@ public class TaskTemplate
     public string MainTable { get; set; } = string.Empty;
     public string MainIdField { get; set; } = "ID";
     public List<TableOperationRule> Operations { get; set; } = new();
-    public Dictionary<string, Dictionary<string, string>> DefaultValues { get; set; } = new(StringComparer.Ordinal);
-    public Dictionary<string, List<string>> LockedFields { get; set; } = new(StringComparer.Ordinal);
+    public List<FieldDefaultRule> FieldDefaults { get; set; } = new();
     public Dictionary<string, List<string>> RequiredFields { get; set; } = new(StringComparer.Ordinal);
     public List<IdRule> IdRules { get; set; } = new();
     public List<RelationRule> Relations { get; set; } = new();
@@ -23,6 +22,7 @@ public class TaskTemplate
     public PatchTemplateOptions? PatchOptions { get; set; }
 
     public bool IsFieldLocked(string tableKey, string fieldName) =>
-        LockedFields.TryGetValue(tableKey, out var fields)
-        && fields.Contains(fieldName, StringComparer.Ordinal);
+        FieldDefaults.Any(r => string.Equals(r.TableKey, tableKey, StringComparison.Ordinal)
+                            && string.Equals(r.FieldName, fieldName, StringComparison.Ordinal)
+                            && r.IsLocked);
 }

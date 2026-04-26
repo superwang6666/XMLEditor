@@ -39,10 +39,9 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<TableOperationRule> DesignerOperations { get; } = new();
     public ObservableCollection<ExcelMapping> DesignerExcelMappings { get; } = new();
     public ObservableCollection<RelationRule> DesignerRelations { get; } = new();
-    public ObservableCollection<TemplateDefaultValueRow> DesignerDefaultValues { get; } = new();
+    public ObservableCollection<FieldDefaultRow> DesignerFieldDefaults { get; } = new();
     public ObservableCollection<IdRule> DesignerIdRules { get; } = new();
     public ObservableCollection<FormulaRule> DesignerFormulaRules { get; } = new();
-    public ObservableCollection<LockedFieldRow> DesignerLockedFields { get; } = new();
     public ObservableCollection<ManualInputRow> ManualInputs { get; } = new();
 
     [ObservableProperty]
@@ -295,11 +294,12 @@ public partial class MainViewModel : ObservableObject
     });
 
     [RelayCommand]
-    private void AddDefaultValue() => DesignerDefaultValues.Add(new TemplateDefaultValueRow
+    private void AddFieldDefault() => DesignerFieldDefaults.Add(new FieldDefaultRow
     {
         TableKey = DesignerMainTable,
         FieldName = "Field",
-        Value = string.Empty
+        Value = string.Empty,
+        IsLocked = true
     });
 
     [RelayCommand]
@@ -319,12 +319,6 @@ public partial class MainViewModel : ObservableObject
         Expression = "{activityName}"
     });
 
-    [RelayCommand]
-    private void AddLockedField() => DesignerLockedFields.Add(new LockedFieldRow
-    {
-        TableKey = DesignerMainTable,
-        FieldName = "Field"
-    });
 
     [RelayCommand]
     private void ImportExcel()
@@ -541,22 +535,17 @@ public partial class MainViewModel : ObservableObject
                 if (distinctValues.Count != 1)
                     continue;
 
-                if (!template.DefaultValues.TryGetValue(tableKey, out var defaults))
-                    template.DefaultValues[tableKey] = defaults = new Dictionary<string, string>(StringComparer.Ordinal);
-
-                var hadDefault = defaults.ContainsKey(field);
-                defaults.TryAdd(field, distinctValues[0]!);
-
-                if (!template.LockedFields.TryGetValue(tableKey, out var lockedFields))
-                    template.LockedFields[tableKey] = lockedFields = new List<string>();
-
-                if (!lockedFields.Contains(field, StringComparer.Ordinal))
+                var existing = template.FieldDefaults.FirstOrDefault(r =>
+                    string.Equals(r.TableKey, tableKey, StringComparison.Ordinal) &&
+                    string.Equals(r.FieldName, field, StringComparison.Ordinal));
+                if (existing is null)
                 {
-                    lockedFields.Add(field);
+                    template.FieldDefaults.Add(new FieldDefaultRule { TableKey = tableKey, FieldName = field, Value = distinctValues[0]!, IsLocked = true });
                     added++;
                 }
-                else if (!hadDefault)
+                else if (string.IsNullOrEmpty(existing.Value))
                 {
+                    existing.Value = distinctValues[0]!;
                     added++;
                 }
             }
@@ -714,19 +703,9 @@ public partial class MainViewModel : ObservableObject
         DesignerFormulaRules.ReplaceWith(template.FormulaRules);
         RefreshManualInputs(template);
 
-        DesignerDefaultValues.Clear();
-        foreach (var (table, fields) in template.DefaultValues)
-        {
-            foreach (var (field, value) in fields)
-                DesignerDefaultValues.Add(new TemplateDefaultValueRow { TableKey = table, FieldName = field, Value = value });
-        }
-
-        DesignerLockedFields.Clear();
-        foreach (var (table, fields) in template.LockedFields)
-        {
-            foreach (var field in fields)
-                DesignerLockedFields.Add(new LockedFieldRow { TableKey = table, FieldName = field });
-        }
+        DesignerFieldDefaults.Clear();
+        foreach (var r in template.FieldDefaults)
+            DesignerFieldDefaults.Add(new FieldDefaultRow { TableKey = r.TableKey, FieldName = r.FieldName, Value = r.Value, IsLocked = r.IsLocked });
 
         var patch = template.PatchOptions ?? new PatchTemplateOptions();
         PatchMarkerFormat = patch.MarkerFormat;
@@ -754,8 +733,7 @@ public partial class MainViewModel : ObservableObject
         DesignerRelations.Clear();
         DesignerIdRules.Clear();
         DesignerFormulaRules.Clear();
-        DesignerDefaultValues.Clear();
-        DesignerLockedFields.Clear();
+        DesignerFieldDefaults.Clear();
         ManualInputs.Clear();
         PatchMarkerFormat = "ChineseName";
         PatchUseMarkerFirst = true;
@@ -768,37 +746,6 @@ public partial class MainViewModel : ObservableObject
         NotifyModeProperties();
     }
 
-    private void MergeDesignerDefaultsAndLocks()
-    {
-        foreach (var row in DesignerDefaultValues
-                     .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
-                     .ToList())
-        {
-            if (DesignerLockedFields.Any(v =>
-                    string.Equals(v.TableKey, row.TableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.FieldName, row.FieldName, StringComparison.Ordinal)))
-                continue;
-
-            DesignerLockedFields.Add(new LockedFieldRow { TableKey = row.TableKey, FieldName = row.FieldName });
-        }
-
-        foreach (var row in DesignerLockedFields
-                     .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
-                     .ToList())
-        {
-            if (DesignerDefaultValues.Any(v =>
-                    string.Equals(v.TableKey, row.TableKey, StringComparison.Ordinal) &&
-                    string.Equals(v.FieldName, row.FieldName, StringComparison.Ordinal)))
-                continue;
-
-            DesignerDefaultValues.Add(new TemplateDefaultValueRow
-            {
-                TableKey = row.TableKey,
-                FieldName = row.FieldName,
-                Value = GetManualInputReferenceValue(row.TableKey, row.FieldName)
-            });
-        }
-    }
 
     private void ApplyDesignerToTemplate()
     {
@@ -825,21 +772,10 @@ public partial class MainViewModel : ObservableObject
         template.Relations = DesignerRelations.ToList();
         template.IdRules = DesignerIdRules.ToList();
         template.FormulaRules = DesignerFormulaRules.ToList();
-        MergeDesignerDefaultsAndLocks();
-        template.DefaultValues = DesignerDefaultValues
+        template.FieldDefaults = DesignerFieldDefaults
             .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
-            .GroupBy(v => v.TableKey)
-            .ToDictionary(
-                g => g.Key,
-                g => g.ToDictionary(v => v.FieldName, v => v.Value ?? string.Empty, StringComparer.Ordinal),
-                StringComparer.Ordinal);
-        template.LockedFields = DesignerLockedFields
-            .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
-            .GroupBy(v => v.TableKey)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Select(v => v.FieldName).Distinct(StringComparer.Ordinal).ToList(),
-                StringComparer.Ordinal);
+            .Select(v => new FieldDefaultRule { TableKey = v.TableKey, FieldName = v.FieldName, Value = v.Value ?? string.Empty, IsLocked = v.IsLocked })
+            .ToList();
         template.PatchOptions = new PatchTemplateOptions
         {
             MarkerFormat = PatchMarkerFormat,
@@ -1046,34 +982,15 @@ public partial class MainViewModel : ObservableObject
             : $"已添加关系规则：{sourceTable}.{sourceField} -> {targetTable} +{added} 个字段。");
     }
 
-    public void AddDefaultValueFields(string tableKey, IEnumerable<string> fields)
+    public void AddFieldDefaultFields(string tableKey, IEnumerable<string> fields)
     {
         var added = AddDistinctFields(
-            DesignerDefaultValues, fields,
-            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field) },
-            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
-        AddDistinctFields(
-            DesignerLockedFields, fields,
-            field => new LockedFieldRow { TableKey = tableKey, FieldName = field },
+            DesignerFieldDefaults, fields,
+            field => new FieldDefaultRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field), IsLocked = true },
             (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
         Log(added == 0
-            ? $"默认值字段没有新增：{tableKey} 中选择的字段已存在。"
-            : $"已添加默认值字段：{tableKey} +{added} 个。");
-    }
-
-    public void AddLockedFields(string tableKey, IEnumerable<string> fields)
-    {
-        var added = AddDistinctFields(
-            DesignerLockedFields, fields,
-            field => new LockedFieldRow { TableKey = tableKey, FieldName = field },
-            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
-        AddDistinctFields(
-            DesignerDefaultValues, fields,
-            field => new TemplateDefaultValueRow { TableKey = tableKey, FieldName = field, Value = GetManualInputReferenceValue(tableKey, field) },
-            (v, field) => string.Equals(v.TableKey, tableKey, StringComparison.Ordinal) && string.Equals(v.FieldName, field, StringComparison.Ordinal));
-        Log(added == 0
-            ? $"锁定字段没有新增：{tableKey} 中选择的字段已存在。"
-            : $"已添加锁定字段：{tableKey} +{added} 个。");
+            ? $"默认/锁定字段没有新增：{tableKey} 中选择的字段已存在。"
+            : $"已添加默认/锁定字段：{tableKey} +{added} 个。");
     }
 
     public string BuildAddedRowsText()
