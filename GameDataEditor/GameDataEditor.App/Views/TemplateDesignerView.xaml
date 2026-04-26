@@ -76,13 +76,16 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ComboBox ItemsSource="{Binding Templates}" DisplayMemberPath="TemplateName"
                               SelectedValuePath="TemplateId"
                               SelectedValue="{Binding SelectedTemplateId, UpdateSourceTrigger=PropertyChanged}"
                               HorizontalAlignment="Stretch"/>
                     <ui:Button Grid.Column="1" Content="新建模板" Command="{Binding NewTemplateCommand}" Margin="10,0,0,0"/>
-                    <CheckBox Grid.Column="2" Margin="12,0,0,0" Content="混合模板 Excel"
+                    <ui:Button Grid.Column="2" Content="打开模板目录" Command="{Binding OpenUserTemplateFolderCommand}"
+                               Icon="{ui:SymbolIcon Folder24}" Margin="8,0,0,0"/>
+                    <CheckBox Grid.Column="3" Margin="12,0,0,0" Content="混合模板 Excel"
                               IsChecked="{Binding UseMixedTemplateMode}" VerticalAlignment="Center"/>
                 </Grid>
             </GroupBox>
@@ -254,7 +257,7 @@
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="默认/锁定">
+                <TabItem Header="默认值">
                     <DockPanel Margin="8">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="选择字段" Click="PickFieldDefaults_Click"/>
@@ -285,26 +288,15 @@
                                 <DataGridTextColumn Header="目标表" Binding="{Binding TargetTable}" Width="95"/>
                                 <DataGridTextColumn Header="目标字段" Binding="{Binding TargetField}" Width="115"/>
                                 <DataGridTextColumn Header="倍率" Binding="{Binding Multiplier}" Width="70"/>
-                                <DataGridTextColumn Header="值 / 表达式" Binding="{Binding Value}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </DockPanel>
-                </TabItem>
-
-                <TabItem Header="公式">
-                    <DockPanel Margin="8">
-                        <Button DockPanel.Dock="Top" Content="添加公式" Command="{Binding AddFormulaRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
-                        <DataGrid ItemsSource="{Binding DesignerFormulaRules}" AutoGenerateColumns="False" IsReadOnly="False">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="目标表" Binding="{Binding TargetTable}" Width="120"/>
-                                <DataGridTextColumn Header="目标字段" Binding="{Binding TargetField}" Width="140"/>
                                 <DataGridTextColumn Header="表达式" Binding="{Binding Expression}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
 
-                <TabItem Header="Patch">
+
+
+                <TabItem Header="调整">
                     <Grid Margin="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="170"/>
@@ -328,10 +320,6 @@
                     </Grid>
                 </TabItem>
 
-                <TabItem Header="JSON">
-                    <TextBox Text="{Binding TemplateJsonText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="13"
-                             AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-                </TabItem>
             </TabControl>
 
             <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,0,0">

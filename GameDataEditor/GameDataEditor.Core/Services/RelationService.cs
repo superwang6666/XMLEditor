@@ -39,13 +39,10 @@ public class RelationService
     {
         return relation.RuleType switch
         {
-            RuleType.FixedValue => relation.Value ?? string.Empty,
-            RuleType.Excel => ResolveInput(relation, inputs),
-            RuleType.Formula => TokenSubstitutor.Apply(relation.Expression ?? string.Empty, inputs, target, rows),
+            RuleType.Formula => TokenSubstitutor.Apply(relation.Expression, inputs, target, rows),
             RuleType.Multiplier => Multiply(GetSourceValue(relation, rows), relation.Multiplier),
-            RuleType.Concat => Concat(relation, rows, target, inputs),
             RuleType.AutoId => NextId(relation, tables, idGenerateService, template),
-            _ => GetSourceValue(relation, rows)
+            _ => string.Empty
         };
     }
 
@@ -66,34 +63,6 @@ public class RelationService
         if (!rows.TryGetValue(relation.SourceTable, out var sourceRows))
             return string.Empty;
         return sourceRows.FirstOrDefault()?.Get(relation.SourceField) ?? string.Empty;
-    }
-
-    private static string ResolveInput(RelationRule relation, Dictionary<string, string> inputs)
-    {
-        var key = relation.Value ?? relation.Expression ?? relation.SourceField;
-        return inputs.TryGetValue(key, out var value) ? value : string.Empty;
-    }
-
-    private static string Concat(RelationRule relation, Dictionary<string, List<XmlRow>> rows, XmlRow target, Dictionary<string, string> inputs)
-    {
-        var parts = relation.Parts.Count > 0
-            ? relation.Parts
-            : (relation.Expression ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        return string.Join(relation.Separator, parts.Select(p => ResolveToken(p, rows, target, inputs)));
-    }
-
-    private static string ResolveToken(string token, Dictionary<string, List<XmlRow>> rows, XmlRow target, Dictionary<string, string> inputs)
-    {
-        if (token.StartsWith("$", StringComparison.Ordinal))
-            return target.Get(token[1..]);
-        if (token.StartsWith("@", StringComparison.Ordinal))
-            return inputs.GetValueOrDefault(token[1..], string.Empty);
-
-        var dot = token.IndexOf('.', StringComparison.Ordinal);
-        if (dot > 0 && rows.TryGetValue(token[..dot], out var tableRows))
-            return tableRows.FirstOrDefault()?.Get(token[(dot + 1)..]) ?? string.Empty;
-
-        return token;
     }
 
     private static string Multiply(string raw, decimal multiplier) =>

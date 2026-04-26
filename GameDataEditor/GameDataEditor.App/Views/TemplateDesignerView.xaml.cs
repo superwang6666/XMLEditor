@@ -42,6 +42,7 @@ public partial class TemplateDesignerView : UserControl
                 dialog.TargetTable,
                 dialog.TargetFields,
                 dialog.RuleType,
+                dialog.Expression,
                 dialog.Multiplier);
         }
     }

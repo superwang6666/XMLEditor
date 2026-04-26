@@ -49,9 +49,9 @@
     { "tableKey": "outfitstar", "fieldName": "ID", "mode": "AutoIncrement", "step": 1 }
   ],
   "relations": [
-    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "FashionID", "ruleType": "Copy" },
-    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "NeedGoods", "ruleType": "Copy" },
-    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfitstar", "targetField": "StarID", "ruleType": "Copy" }
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "FashionID", "ruleType": "Formula", "expression": "{goods.ID}" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfit", "targetField": "NeedGoods", "ruleType": "Formula", "expression": "{goods.ID}" },
+    { "sourceTable": "goods", "sourceField": "ID", "targetTable": "outfitstar", "targetField": "StarID", "ruleType": "Formula", "expression": "{goods.ID}" }
   ],
   "excelMappings": [
     { "excelColumn": "titleZh", "inputKey": "titleZh", "targetTable": "goods", "targetField": "Title_zh", "required": true },

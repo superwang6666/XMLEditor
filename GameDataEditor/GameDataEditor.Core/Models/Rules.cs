@@ -17,19 +17,9 @@ public class RelationRule
     public string SourceField { get; set; } = string.Empty;
     public string TargetTable { get; set; } = string.Empty;
     public string TargetField { get; set; } = string.Empty;
-    public RuleType RuleType { get; set; } = RuleType.Copy;
-    public string? Value { get; set; }
-    public string? Expression { get; set; }
-    public decimal Multiplier { get; set; } = 1;
-    public string Separator { get; set; } = string.Empty;
-    public List<string> Parts { get; set; } = new();
-}
-
-public class FormulaRule
-{
-    public string TargetTable { get; set; } = string.Empty;
-    public string TargetField { get; set; } = string.Empty;
+    public RuleType RuleType { get; set; } = RuleType.Formula;
     public string Expression { get; set; } = string.Empty;
+    public decimal Multiplier { get; set; } = 1;
 }
 
 public class ExcelMapping

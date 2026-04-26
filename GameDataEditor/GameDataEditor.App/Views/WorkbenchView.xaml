@@ -20,7 +20,7 @@
                 <TabItem Header="XML 抽样（分表）">
                     <TabControl x:Name="PreviewTablesTab"/>
                 </TabItem>
-                <TabItem Header="Patch 片段">
+                <TabItem Header="调整片段">
                     <DockPanel>
                         <ui:Button DockPanel.Dock="Top" Content="复制到剪贴板" Click="CopyPatch_Click"
                                    Icon="{ui:SymbolIcon ClipboardPaste24}" HorizontalAlignment="Left" Margin="0,0,0,8"/>

@@ -37,7 +37,6 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<RelationRule> DesignerRelations { get; } = new();
     public ObservableCollection<FieldDefaultRule> DesignerFieldDefaults { get; } = new();
     public ObservableCollection<IdRule> DesignerIdRules { get; } = new();
-    public ObservableCollection<FormulaRule> DesignerFormulaRules { get; } = new();
     public ObservableCollection<ManualInputRow> ManualInputs { get; } = new();
 
     [ObservableProperty]
@@ -179,6 +178,14 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenUserTemplateFolder()
+    {
+        var folder = GetUserTemplateFolder();
+        Directory.CreateDirectory(folder);
+        System.Diagnostics.Process.Start("explorer.exe", folder);
+    }
+
+    [RelayCommand]
     private void SaveTemplate()
     {
         ApplyDesignerToTemplate();
@@ -281,7 +288,8 @@ public partial class MainViewModel : ObservableObject
         SourceField = DesignerMainIdField,
         TargetTable = DesignerMainTable,
         TargetField = DesignerMainIdField,
-        RuleType = RuleType.Copy
+        RuleType = RuleType.Formula,
+        Expression = $"{{{DesignerMainTable}.{DesignerMainIdField}}}"
     });
 
     [RelayCommand]
@@ -302,13 +310,6 @@ public partial class MainViewModel : ObservableObject
         Step = 1
     });
 
-    [RelayCommand]
-    private void AddFormulaRule() => DesignerFormulaRules.Add(new FormulaRule
-    {
-        TargetTable = DesignerMainTable,
-        TargetField = "Field",
-        Expression = "{activityName}"
-    });
 
 
     [RelayCommand]
@@ -554,8 +555,7 @@ public partial class MainViewModel : ObservableObject
         return template.IdRules.Any(r => r.TableKey == tableKey && r.FieldName == field)
             || template.Operations.Any(o => o.TableKey == tableKey && (o.IdField == field || o.LoopField == field))
             || template.ExcelMappings.Any(m => m.TargetTable == tableKey && m.TargetField == field)
-            || template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field)
-            || template.FormulaRules.Any(r => r.TargetTable == tableKey && r.TargetField == field);
+            || template.Relations.Any(r => r.TargetTable == tableKey && r.TargetField == field);
     }
 
     private static string ResolveIdField(XmlTable table)
@@ -687,7 +687,6 @@ public partial class MainViewModel : ObservableObject
         DesignerExcelMappings.ReplaceWith(template.ExcelMappings);
         DesignerRelations.ReplaceWith(template.Relations);
         DesignerIdRules.ReplaceWith(template.IdRules);
-        DesignerFormulaRules.ReplaceWith(template.FormulaRules);
         RefreshManualInputs(template);
 
         DesignerFieldDefaults.ReplaceWith(template.FieldDefaults);
@@ -711,7 +710,6 @@ public partial class MainViewModel : ObservableObject
         DesignerExcelMappings.Clear();
         DesignerRelations.Clear();
         DesignerIdRules.Clear();
-        DesignerFormulaRules.Clear();
         DesignerFieldDefaults.Clear();
         ManualInputs.Clear();
         PatchOptions.Reset();
@@ -745,7 +743,6 @@ public partial class MainViewModel : ObservableObject
         template.ExcelMappings = DesignerExcelMappings.ToList();
         template.Relations = DesignerRelations.ToList();
         template.IdRules = DesignerIdRules.ToList();
-        template.FormulaRules = DesignerFormulaRules.ToList();
         template.FieldDefaults = DesignerFieldDefaults
             .Where(v => !string.IsNullOrWhiteSpace(v.TableKey) && !string.IsNullOrWhiteSpace(v.FieldName))
             .ToList();
@@ -918,9 +915,10 @@ public partial class MainViewModel : ObservableObject
         Log($"已添加多表操作：{tableKey} +{ids.Count} 个 ID 字段。");
     }
 
-    public void AddRelations(string sourceTable, string sourceField, string targetTable, IEnumerable<string> targetFields, string ruleType, decimal multiplier)
+    public void AddRelations(string sourceTable, string sourceField, string targetTable, IEnumerable<string> targetFields, string ruleType, string expression, decimal multiplier)
     {
         var added = 0;
+        var rt = string.IsNullOrWhiteSpace(ruleType) || !Enum.TryParse<RuleType>(ruleType, out var parsed) ? RuleType.Formula : parsed;
         foreach (var targetField in targetFields.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal))
         {
             if (DesignerRelations.Any(v =>
@@ -936,7 +934,8 @@ public partial class MainViewModel : ObservableObject
                 SourceField = sourceField,
                 TargetTable = targetTable,
                 TargetField = targetField,
-                RuleType = string.IsNullOrWhiteSpace(ruleType) || !Enum.TryParse<RuleType>(ruleType, out var rt) ? RuleType.Copy : rt,
+                RuleType = rt,
+                Expression = !string.IsNullOrWhiteSpace(expression) ? expression : $"{{{sourceTable}.{sourceField}}}",
                 Multiplier = multiplier
             });
             added++;

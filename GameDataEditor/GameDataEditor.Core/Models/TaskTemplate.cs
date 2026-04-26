@@ -18,7 +18,6 @@ public class TaskTemplate
     public List<IdRule> IdRules { get; set; } = new();
     public List<RelationRule> Relations { get; set; } = new();
     public List<ExcelMapping> ExcelMappings { get; set; } = new();
-    public List<FormulaRule> FormulaRules { get; set; } = new();
     public PatchTemplateOptions? PatchOptions { get; set; }
 
     public bool IsFieldLocked(string tableKey, string fieldName) =>

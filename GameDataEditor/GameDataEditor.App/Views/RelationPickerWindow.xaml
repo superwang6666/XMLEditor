@@ -59,6 +59,10 @@
                 </Grid>
 
                 <Grid Grid.Row="3" Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="160"/>
@@ -67,15 +71,16 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="规则" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="RuleTypeComboBox" Grid.Column="1" IsEditable="True" Text="Copy">
-                        <ComboBoxItem Content="Copy"/>
-                        <ComboBoxItem Content="Multiplier"/>
-                        <ComboBoxItem Content="FixedValue"/>
+                    <ComboBox x:Name="RuleTypeComboBox" Grid.Column="1" SelectedValuePath="Content" Text="Formula">
                         <ComboBoxItem Content="Formula"/>
-                        <ComboBoxItem Content="Concat"/>
+                        <ComboBoxItem Content="Multiplier"/>
+                        <ComboBoxItem Content="AutoId"/>
                     </ComboBox>
                     <TextBlock Grid.Column="2" Text="倍率" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     <TextBox x:Name="MultiplierTextBox" Grid.Column="3" Text="1"/>
+                    <TextBlock Grid.Row="1" Text="表达式" Margin="0,8,0,0" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ExpressionTextBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4"
+                             Margin="0,8,0,0" Text="" ToolTip="Formula: 如 {goods.ID} 或 {activityName}_{ID}；Multiplier: 留空（从源字段取值）；AutoId: 留空"/>
                 </Grid>
 
                 <TextBlock x:Name="HintText" Grid.Row="4" Margin="0,12,0,0"

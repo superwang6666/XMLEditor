@@ -14,7 +14,8 @@ public partial class RelationPickerWindow : FluentWindow
     public string SourceField { get; private set; } = string.Empty;
     public string TargetTable { get; private set; } = string.Empty;
     public IReadOnlyList<string> TargetFields { get; private set; } = Array.Empty<string>();
-    public string RuleType { get; private set; } = "Copy";
+    public string RuleType { get; private set; } = "Formula";
+    public string Expression { get; private set; } = string.Empty;
     public decimal Multiplier { get; private set; } = 1;
 
     public RelationPickerWindow(MainViewModel viewModel)
@@ -52,7 +53,8 @@ public partial class RelationPickerWindow : FluentWindow
         SourceField = SourceFieldsList.SelectedItem as string ?? string.Empty;
         TargetTable = TargetTableComboBox.SelectedItem as string ?? string.Empty;
         TargetFields = TargetFieldsList.SelectedItems.Cast<string>().ToList();
-        RuleType = RuleTypeComboBox.Text;
+        RuleType = (RuleTypeComboBox.SelectedItem as ComboBoxItem)?.Content as string ?? RuleTypeComboBox.Text;
+        Expression = ExpressionTextBox.Text.Trim();
 
         if (!decimal.TryParse(MultiplierTextBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var multiplier) &&
             !decimal.TryParse(MultiplierTextBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out multiplier))

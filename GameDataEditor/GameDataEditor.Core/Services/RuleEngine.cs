@@ -48,8 +48,6 @@ public class RuleEngine
         }
 
         _relationService.Apply(task.Template, generatedByTable, tables, idGenerateService, task.Inputs);
-        foreach (var row in generatedByTable.Values.SelectMany(r => r))
-            ApplyFormulaRules(task.Template, task.Inputs, row, row.SourceTableKey, generatedByTable);
         return generatedByTable.Values.SelectMany(r => r).ToList();
     }
 
@@ -107,18 +105,6 @@ public class RuleEngine
         var idRule = template.IdRules.FirstOrDefault(r => r.TableKey == op.TableKey && r.FieldName == op.IdField)
             ?? new IdRule { TableKey = op.TableKey, FieldName = op.IdField, Step = 1 };
         row.Set(idRule.FieldName, idGenerateService.Next(table, idRule.FieldName, idRule.Step, idRule.StartValue > 0 ? idRule.StartValue : null).ToString());
-    }
-
-    private static void ApplyFormulaRules(TaskTemplate template, Dictionary<string, string> inputs, XmlRow row, string tableKey, Dictionary<string, List<XmlRow>> generatedByTable)
-    {
-        foreach (var formula in template.FormulaRules.Where(f => f.TargetTable == tableKey))
-        {
-            if (template.IsFieldLocked(tableKey, formula.TargetField))
-                continue;
-
-            var value = TokenSubstitutor.Apply(formula.Expression, inputs, row, generatedByTable);
-            row.Set(formula.TargetField, value);
-        }
     }
 
     private static int? ResolveInt(int? configuredValue, string? configuredInputKey, Dictionary<string, string> inputs, string fallbackKey)
