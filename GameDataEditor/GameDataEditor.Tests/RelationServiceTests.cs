@@ -43,7 +43,7 @@ public class RelationServiceTests
         {
             Relations =
             [
-                new RelationRule { RuleType = RuleType.Excel, Value = "inputName", TargetTable = "goods", TargetField = "Name" },
+                new RelationRule { RuleType = RuleType.Formula, Expression = "{inputName}", TargetTable = "goods", TargetField = "Name" },
                 new RelationRule { RuleType = RuleType.Formula, Expression = "{goods.ID}-{inputName}", TargetTable = "goods", TargetField = "Code" }
             ]
         };

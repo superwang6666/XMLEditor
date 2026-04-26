@@ -31,6 +31,12 @@ public partial class ManualInputRow : ObservableObject
     [ObservableProperty] private string referenceValue = string.Empty;
     public bool Required { get; set; }
     public string Value { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOptions))]
+    [NotifyPropertyChangedFor(nameof(HasNoOptions))]
+    private IReadOnlyList<string> options = Array.Empty<string>();
+    public bool HasOptions => Options.Count > 0;
+    public bool HasNoOptions => !HasOptions;
 }
 
 public partial class PatchOptionsViewModel : ObservableObject

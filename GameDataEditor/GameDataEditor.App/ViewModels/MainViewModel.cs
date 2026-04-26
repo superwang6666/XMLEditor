@@ -575,6 +575,7 @@ public partial class MainViewModel : ObservableObject
         XmlRootFolder = ResolveConfiguredXmlRoot(_settings.XmlRootFolder, baseDir);
         _tableDetect = TableDetectService.FromJsonFile(Path.Combine(baseDir, "table_detect_rules.json"));
 
+        // 批量加载模板时 SelectedTemplateId setter 会触发 XML 加载的副作用，用此标志压制
         _suppressTemplateXmlLoad = true;
         LoadTemplatesFromFolder(Path.Combine(baseDir, "templates"));
 
@@ -1113,9 +1114,8 @@ public partial class MainViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(ActivityName))
         {
-            inputs[WellKnownInputKeys.ActivityName] = ActivityName.Trim();
-            inputs["活动名称"] = ActivityName.Trim();
-            inputs[WellKnownInputKeys.PatchName] = ActivityName.Trim();
+            inputs[WellKnownInputKeys.ActivityName] = ActivityName.Trim();  // 模板 token {activityName}
+            inputs[WellKnownInputKeys.PatchName] = ActivityName.Trim();    // patch 文件名前缀，沿用活动名
         }
 
         if (!string.IsNullOrWhiteSpace(RewardRange))
@@ -1159,7 +1159,8 @@ public partial class MainViewModel : ObservableObject
                 TargetField = mapping.TargetField,
                 ReferenceValue = GetManualInputReferenceValue(mapping.TargetTable, mapping.TargetField),
                 Required = mapping.Required,
-                Value = oldValues.GetValueOrDefault(key, string.Empty)
+                Value = oldValues.GetValueOrDefault(key, string.Empty),
+                Options = GetFieldOptions(mapping.TargetTable, mapping.TargetField)
             });
         }
     }
@@ -1167,7 +1168,10 @@ public partial class MainViewModel : ObservableObject
     private void RefreshManualInputSamples()
     {
         foreach (var input in ManualInputs)
+        {
             input.ReferenceValue = GetManualInputReferenceValue(input.TargetTable, input.TargetField);
+            input.Options = GetFieldOptions(input.TargetTable, input.TargetField);
+        }
     }
 
     private string GetManualInputReferenceValue(string tableKey, string fieldName)
@@ -1184,6 +1188,23 @@ public partial class MainViewModel : ObservableObject
             return string.Empty;
 
         return sampleRow.Fields.GetValueOrDefault(fieldName, string.Empty);
+    }
+
+    private IReadOnlyList<string> GetFieldOptions(string tableKey, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(tableKey) ||
+            string.IsNullOrWhiteSpace(fieldName) ||
+            !_tables.TryGetValue(tableKey, out var table) ||
+            table.PreviewRows.Count < 2)
+            return Array.Empty<string>();
+
+        var distinct = table.PreviewRows
+            .Select(r => r.Fields.GetValueOrDefault(fieldName, string.Empty))
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        return distinct.Count is >= 2 and <= 15 ? distinct : Array.Empty<string>();
     }
 
     private void LogTaskMessages(GenerationTask task, IEnumerable<ValidationMessage> messages)

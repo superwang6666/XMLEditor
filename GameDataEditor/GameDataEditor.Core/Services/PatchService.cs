@@ -62,15 +62,16 @@ public class PatchService
         };
     }
 
+    private static IEnumerable<(int lineNumber, string line)> ReadLines(string path)
+        => File.ReadLines(path, Encoding.UTF8).Select((line, i) => (i + 1, line));
+
     public List<XmlRow> LocateRows(string filePath, string patchName)
     {
         var rows = new List<XmlRow>();
         var inside = false;
-        var lineNumber = 0;
 
-        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
+        foreach (var (lineNumber, line) in ReadLines(filePath))
         {
-            lineNumber++;
             if (!inside && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))
             {
                 inside = true;
@@ -93,11 +94,9 @@ public class PatchService
     public List<XmlRow> LocateByLineRange(string filePath, int startLine, int endLine)
     {
         var rows = new List<XmlRow>();
-        var lineNumber = 0;
 
-        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
+        foreach (var (lineNumber, line) in ReadLines(filePath))
         {
-            lineNumber++;
             if (lineNumber < startLine)
                 continue;
             if (lineNumber > endLine)
@@ -137,7 +136,7 @@ public class PatchService
     public bool HasPatchBlock(string filePath, string patchName)
     {
         var hasBegin = false;
-        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
+        foreach (var (_, line) in ReadLines(filePath))
         {
             if (!hasBegin && line.Contains($"BEGIN_PATCH {patchName}", StringComparison.Ordinal))
             {
@@ -155,10 +154,8 @@ public class PatchService
     public bool HasBalancedPatchMarkers(string filePath, out string error)
     {
         var stack = new Stack<string>();
-        var lineNumber = 0;
-        foreach (var line in File.ReadLines(filePath, Encoding.UTF8))
+        foreach (var (lineNumber, line) in ReadLines(filePath))
         {
-            lineNumber++;
             var begin = ExtractMarkerName(line, "BEGIN_PATCH");
             if (begin is not null)
             {

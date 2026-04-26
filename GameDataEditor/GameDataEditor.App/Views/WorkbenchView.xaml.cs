@@ -78,6 +78,7 @@ public partial class WorkbenchView : UserControl
         }
     }
 
+    // 固定前缀列（表/节点/来源行）+ 动态 XML 字段列。如需在其他地方复用，请提取为静态工具方法
     private static void RebuildXmlGridColumns(DataGrid grid, IEnumerable<string> dynamicColumns)
     {
         grid.Columns.Clear();

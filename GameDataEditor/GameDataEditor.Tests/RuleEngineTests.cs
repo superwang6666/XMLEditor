@@ -41,8 +41,7 @@ public class RuleEngineTests
         var template = new TaskTemplate
         {
             Operations = [new TableOperationRule { TableKey = "goods", RowNodeName = "Item", IdField = "ID" }],
-            DefaultValues = new(StringComparer.Ordinal) { ["goods"] = new Dictionary<string, string>(StringComparer.Ordinal) { ["Type"] = "Locked" } },
-            LockedFields = new(StringComparer.Ordinal) { ["goods"] = ["Type"] },
+            FieldDefaults = [new FieldDefaultRule { TableKey = "goods", FieldName = "Type", Value = "Locked", IsLocked = true }],
             ExcelMappings = [new ExcelMapping { InputKey = "type", TargetTable = "goods", TargetField = "Type" }]
         };
         var task = new GenerationTask { Template = template, Inputs = new() { ["type"] = "ExcelValue" } };
