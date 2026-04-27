@@ -209,17 +209,21 @@ public partial class MainViewModel
                 ReferenceValue = GetManualInputReferenceValue(mapping.TargetTable, mapping.TargetField),
                 Required = mapping.Required,
                 Value = oldValues.GetValueOrDefault(key, string.Empty),
-                Options = GetFieldOptions(mapping.TargetTable, mapping.TargetField)
+                Options = GetFieldOptions(mapping)
             });
         }
     }
 
     private void RefreshManualInputSamples()
     {
+        var template = GetSelectedTemplate();
         foreach (var input in ManualInputs)
         {
             input.ReferenceValue = GetManualInputReferenceValue(input.TargetTable, input.TargetField);
-            input.Options = GetFieldOptions(input.TargetTable, input.TargetField);
+            var mapping = template?.ExcelMappings.FirstOrDefault(m =>
+                string.Equals(string.IsNullOrWhiteSpace(m.InputKey) ? m.ExcelColumn : m.InputKey,
+                    input.InputKey, StringComparison.OrdinalIgnoreCase));
+            input.Options = mapping is not null ? GetFieldOptions(mapping) : GetFieldOptions(input.TargetTable, input.TargetField);
         }
     }
 
@@ -237,6 +241,19 @@ public partial class MainViewModel
             return string.Empty;
 
         return sampleRow.Fields.GetValueOrDefault(fieldName, string.Empty);
+    }
+
+    private IReadOnlyList<string> GetFieldOptions(ExcelMapping mapping)
+    {
+        if (!string.IsNullOrWhiteSpace(mapping.FieldEnumName)
+            && _constants.FieldEnums.TryGetValue(mapping.FieldEnumName, out var enumConfig))
+            return enumConfig.Options.Select(o => o.Label).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(mapping.TierTableKey)
+            && _constants.TierTables.TryGetValue(mapping.TierTableKey, out var tierConfig))
+            return tierConfig.Rows.Select(r => r.Tier).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+
+        return GetFieldOptions(mapping.TargetTable, mapping.TargetField);
     }
 
     private IReadOnlyList<string> GetFieldOptions(string tableKey, string fieldName)

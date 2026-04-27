@@ -30,6 +30,8 @@ public class ExcelMapping
     public string TargetField { get; set; } = string.Empty;
     public string DefaultValue { get; set; } = string.Empty;
     public bool Required { get; set; }
+    public string? FieldEnumName { get; set; }
+    public string? TierTableKey { get; set; }
 }
 
 public class FieldDefaultRule

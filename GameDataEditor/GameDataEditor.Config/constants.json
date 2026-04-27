@@ -1,0 +1,38 @@
+{
+  "fieldEnums": {
+    "OutfitSlot": {
+      "description": "外装部位（OutFitType + Type 组合）",
+      "appliesTo": "outfit.OutFitType, outfit.Type",
+      "options": [
+        { "label": "衣服",  "values": { "OutFitType": "3",  "Type": "8"  } },
+        { "label": "背饰",  "values": { "OutFitType": "4",  "Type": "7"  } },
+        { "label": "翅膀",  "values": { "OutFitType": "8",  "Type": "10" } },
+        { "label": "头饰",  "values": { "OutFitType": "10", "Type": "12" } },
+        { "label": "足迹",  "values": { "OutFitType": "12", "Type": "14" } }
+      ]
+    }
+  },
+  "loopTables": {
+    "OutfitStarLevel": {
+      "description": "时装升星规则（全时装通用），StarLevel 1~5；StarCostAmount 仅存数量，完整 StarCost 由模板 relation 拼接",
+      "keyField": "StarLevel",
+      "rows": [
+        { "key": "1", "values": { "StarCostAmount": "5",   "MoneyCost": "102750", "StarParam": "1.2", "SzhanliParam": "1.2", "StarProperty": "AddDefense,200", "ZhanLiUp": "200", "OutFitLevelMax": "60"  } },
+        { "key": "2", "values": { "StarCostAmount": "30",  "MoneyCost": "205500", "StarParam": "1.4", "SzhanliParam": "1.4", "StarProperty": "AddAttack,300",  "ZhanLiUp": "300", "OutFitLevelMax": "120" } },
+        { "key": "3", "values": { "StarCostAmount": "80",  "MoneyCost": "308250", "StarParam": "1.6", "SzhanliParam": "1.6", "StarProperty": "MaxLifeV,4000",  "ZhanLiUp": "400", "OutFitLevelMax": "180" } },
+        { "key": "4", "values": { "StarCostAmount": "180", "MoneyCost": "513750", "StarParam": "1.8", "SzhanliParam": "1.8", "StarProperty": "AddDefense,400", "ZhanLiUp": "400", "OutFitLevelMax": "240" } },
+        { "key": "5", "values": { "StarCostAmount": "240", "MoneyCost": "924750", "StarParam": "2",   "SzhanliParam": "2",   "StarProperty": "AddAttack,600",  "ZhanLiUp": "600", "OutFitLevelMax": "300" } }
+      ]
+    }
+  },
+  "tierTables": {
+    "OutfitQuality": {
+      "description": "时装品质档次，控制货币返还（HuoBiReturn）和材料返还比例（MaterialReturnRate）；完整 MaterialReturn 由模板 relation 拼接",
+      "rows": [
+        { "tier": "神铸·普通", "values": { "HuoBiReturn": "36000",  "MaterialReturnRate": "0.6" } },
+        { "tier": "神铸·精良", "values": { "HuoBiReturn": "40000",  "MaterialReturnRate": "0.6" } },
+        { "tier": "起源",      "values": { "HuoBiReturn": "100000", "MaterialReturnRate": "0.8" } }
+      ]
+    }
+  }
+}

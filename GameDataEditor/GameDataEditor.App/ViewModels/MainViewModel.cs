@@ -19,6 +19,7 @@ public partial class MainViewModel : ObservableObject
     private readonly Dictionary<string, string> _templateFilePaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressTemplateXmlLoad;
     private AppSettings _settings = new();
+    private ConstantsConfig _constants = new();
 
     public ObservableCollection<XmlTableDisplay> XmlFiles { get; } = new();
     public RowsOutput Preview { get; } = new();

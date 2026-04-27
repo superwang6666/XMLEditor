@@ -15,6 +15,7 @@ public class TableOperationRule
     public string? LoopStartInputKey { get; set; }
     public string? LoopEndInputKey { get; set; }
     public string IdField { get; set; } = "ID";
+    public string? LoopTableKey { get; set; }
     public string? PatchNameInputKey { get; set; }
     public string? PatchModuleInputKey { get; set; }
     public string? StartLineInputKey { get; set; }

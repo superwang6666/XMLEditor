@@ -17,7 +17,7 @@ public class TaskQueueExecutor
         _patchService = patchService ?? new PatchService();
     }
 
-    public List<ValidationMessage> Preview(GenerationTask task, Dictionary<string, XmlTable> tables)
+    public List<ValidationMessage> Preview(GenerationTask task, Dictionary<string, XmlTable> tables, ConstantsConfig? constants = null)
     {
         task.Messages.Clear();
         task.PreviewAddedRows.Clear();
@@ -33,7 +33,7 @@ public class TaskQueueExecutor
             if (task.Template is null)
                 return messages;
 
-            var generated = _ruleEngine.PreviewAddRows(task, tables);
+            var generated = _ruleEngine.PreviewAddRows(task, tables, constants);
             var visibleAdded = generated
                 .Where(row => !IsAppendInPatchRow(task.Template, row))
                 .ToList();
@@ -77,7 +77,7 @@ public class TaskQueueExecutor
         }
     }
 
-    public bool Execute(IEnumerable<GenerationTask> tasks, Dictionary<string, XmlTable> tables, Action<string>? log = null)
+    public bool Execute(IEnumerable<GenerationTask> tasks, Dictionary<string, XmlTable> tables, Action<string>? log = null, ConstantsConfig? constants = null)
     {
         var orderedTasks = tasks.OrderBy(t => t.Sequence).ToList();
         var tempTables = CloneTables(tables);
@@ -86,7 +86,7 @@ public class TaskQueueExecutor
         {
             task.Status = TaskStatus.Running;
             log?.Invoke($"预检任务 {task.Sequence}: {task.TaskName}");
-            var messages = Preview(task, tempTables);
+            var messages = Preview(task, tempTables, constants);
             if (messages.Any(m => m.Level == "Error"))
             {
                 log?.Invoke($"任务失败，队列未写入任何新数据：{task.Error}");
@@ -125,7 +125,7 @@ public class TaskQueueExecutor
         return true;
     }
 
-    public bool PreviewQueue(IEnumerable<GenerationTask> tasks, Dictionary<string, XmlTable> tables, Action<string>? log = null)
+    public bool PreviewQueue(IEnumerable<GenerationTask> tasks, Dictionary<string, XmlTable> tables, Action<string>? log = null, ConstantsConfig? constants = null)
     {
         var orderedTasks = tasks.OrderBy(t => t.Sequence).ToList();
         var tempTables = CloneTables(tables);
@@ -133,7 +133,7 @@ public class TaskQueueExecutor
         foreach (var task in orderedTasks)
         {
             log?.Invoke($"预览任务 {task.Sequence}: {task.TaskName}");
-            var messages = Preview(task, tempTables);
+            var messages = Preview(task, tempTables, constants);
             if (messages.Any(m => m.Level == "Error"))
             {
                 log?.Invoke($"任务预览失败，后续任务未预览：{task.Error}");

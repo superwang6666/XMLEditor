@@ -10,6 +10,7 @@
     <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="table_detect_rules.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="templates\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="constants.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

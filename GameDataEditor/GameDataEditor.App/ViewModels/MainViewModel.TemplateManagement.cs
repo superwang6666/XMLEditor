@@ -13,6 +13,7 @@ public partial class MainViewModel
     {
         var baseDir = AppContext.BaseDirectory;
         _settings = LoadAppSettings(Path.Combine(baseDir, "appsettings.json"));
+        _constants = LoadConstantsConfig(Path.Combine(baseDir, "constants.json"));
         XmlRootFolder = ResolveConfiguredXmlRoot(_settings.XmlRootFolder, baseDir);
         _tableDetect = TableDetectService.FromJsonFile(Path.Combine(baseDir, "table_detect_rules.json"));
 
@@ -44,6 +45,23 @@ public partial class MainViewModel
         catch
         {
             return new AppSettings();
+        }
+    }
+
+    private static ConstantsConfig LoadConstantsConfig(string path)
+    {
+        if (!File.Exists(path))
+            return new ConstantsConfig();
+
+        try
+        {
+            return JsonSerializer.Deserialize<ConstantsConfig>(
+                File.ReadAllText(path, Encoding.UTF8),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new ConstantsConfig();
+        }
+        catch
+        {
+            return new ConstantsConfig();
         }
     }
 

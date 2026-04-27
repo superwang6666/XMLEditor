@@ -271,7 +271,7 @@ public partial class MainViewModel
             return;
         }
 
-        _executor.PreviewQueue(Tasks, _tables, Log);
+        _executor.PreviewQueue(Tasks, _tables, Log, _constants);
         foreach (var task in Tasks.OrderBy(t => t.Sequence))
         {
             LogTaskMessages(task, task.Messages);
@@ -300,7 +300,7 @@ public partial class MainViewModel
             return;
         }
 
-        var ok = _executor.Execute(Tasks, _tables, Log);
+        var ok = _executor.Execute(Tasks, _tables, Log, _constants);
         foreach (var task in Tasks)
             LogTaskMessages(task, task.Messages);
         foreach (var row in _tables.Values.SelectMany(t => t.AddedRows))

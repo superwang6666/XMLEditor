@@ -12,7 +12,7 @@ public class RuleEngine
         _relationService = relationService ?? new RelationService();
     }
 
-    public List<XmlRow> PreviewAddRows(GenerationTask task, Dictionary<string, XmlTable> tables)
+    public List<XmlRow> PreviewAddRows(GenerationTask task, Dictionary<string, XmlTable> tables, ConstantsConfig? constants = null)
     {
         if (task.Template is null)
             throw new InvalidOperationException("任务没有模板。");
@@ -25,7 +25,8 @@ public class RuleEngine
             if (!tables.TryGetValue(op.TableKey, out var table))
                 throw new InvalidOperationException($"未加载表：{op.TableKey}");
 
-            var count = ResolveRowCount(op, task.Inputs);
+            var loopTable = op.LoopTableKey is not null && constants?.LoopTables.TryGetValue(op.LoopTableKey, out var lt) == true ? lt : null;
+            var count = ResolveRowCount(op, task.Inputs, loopTable);
             for (var index = 0; index < count; index++)
             {
                 var row = new XmlRow
@@ -36,8 +37,10 @@ public class RuleEngine
                 };
 
                 ApplyDefaults(task.Template, op.TableKey, row);
-                ApplyExcelMappings(task.Template, task.Inputs, op.TableKey, row);
+                ApplyExcelMappings(task.Template, task.Inputs, op.TableKey, row, constants);
                 ApplyLoop(op, task.Inputs, index, row);
+                if (loopTable is not null)
+                    ApplyLoopTable(loopTable, index, row);
                 ApplyIdRules(task.Template, op, table, row, idGenerateService);
                 EnsureHeaders(table, row);
 
@@ -51,8 +54,11 @@ public class RuleEngine
         return generatedByTable.Values.SelectMany(r => r).ToList();
     }
 
-    private static int ResolveRowCount(TableOperationRule op, Dictionary<string, string> inputs)
+    private static int ResolveRowCount(TableOperationRule op, Dictionary<string, string> inputs, LoopTableConfig? loopTable)
     {
+        if (loopTable is not null)
+            return loopTable.Rows.Count;
+
         var start = ResolveInt(op.LoopStart, op.LoopStartInputKey, inputs, WellKnownInputKeys.RewardStart);
         var end = ResolveInt(op.LoopEnd, op.LoopEndInputKey, inputs, WellKnownInputKeys.RewardEnd);
         if (start.HasValue && end.HasValue)
@@ -69,7 +75,7 @@ public class RuleEngine
             row.Set(r.FieldName, r.Value);
     }
 
-    private static void ApplyExcelMappings(TaskTemplate template, Dictionary<string, string> inputs, string tableKey, XmlRow row)
+    private static void ApplyExcelMappings(TaskTemplate template, Dictionary<string, string> inputs, string tableKey, XmlRow row, ConstantsConfig? constants)
     {
         foreach (var mapping in template.ExcelMappings.Where(m => m.TargetTable == tableKey && !string.IsNullOrWhiteSpace(m.TargetField)))
         {
@@ -77,11 +83,48 @@ public class RuleEngine
                 continue;
 
             var key = string.IsNullOrWhiteSpace(mapping.InputKey) ? mapping.ExcelColumn : mapping.InputKey;
-            if (inputs.TryGetValue(key, out var value) || inputs.TryGetValue(mapping.ExcelColumn, out value))
-                row.Set(mapping.TargetField, value);
+            var inputValue = inputs.TryGetValue(key, out var v) ? v
+                           : inputs.TryGetValue(mapping.ExcelColumn, out v) ? v
+                           : null;
+
+            if (mapping.FieldEnumName is not null && constants?.FieldEnums.TryGetValue(mapping.FieldEnumName, out var enumConfig) == true)
+            {
+                var label = inputValue ?? string.Empty;
+                var option = enumConfig.Options.FirstOrDefault(o => string.Equals(o.Label, label, StringComparison.Ordinal));
+                if (option?.Values.TryGetValue(mapping.TargetField, out var enumVal) == true)
+                    row.Set(mapping.TargetField, enumVal);
+                else if (!string.IsNullOrEmpty(mapping.DefaultValue))
+                    row.Set(mapping.TargetField, mapping.DefaultValue);
+            }
+            else if (mapping.TierTableKey is not null && constants?.TierTables.TryGetValue(mapping.TierTableKey, out var tierConfig) == true)
+            {
+                var tier = inputValue ?? string.Empty;
+                var tierRow = tierConfig.Rows.FirstOrDefault(r => string.Equals(r.Tier, tier, StringComparison.Ordinal));
+                if (tierRow?.Values.TryGetValue(mapping.TargetField, out var tierVal) == true)
+                    row.Set(mapping.TargetField, tierVal);
+                else if (!string.IsNullOrEmpty(mapping.DefaultValue))
+                    row.Set(mapping.TargetField, mapping.DefaultValue);
+            }
+            else if (inputValue is not null)
+            {
+                row.Set(mapping.TargetField, inputValue);
+            }
             else if (!string.IsNullOrEmpty(mapping.DefaultValue))
+            {
                 row.Set(mapping.TargetField, mapping.DefaultValue);
+            }
         }
+    }
+
+    private static void ApplyLoopTable(LoopTableConfig loopTable, int index, XmlRow row)
+    {
+        if (index >= loopTable.Rows.Count)
+            return;
+
+        var loopRow = loopTable.Rows[index];
+        row.Set(loopTable.KeyField, loopRow.Key);
+        foreach (var (field, val) in loopRow.Values)
+            row.Set(field, val);
     }
 
     private static void ApplyLoop(TableOperationRule op, Dictionary<string, string> inputs, int index, XmlRow row)
