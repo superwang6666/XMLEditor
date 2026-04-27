@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk '/private.*AutoFillConstantDefaultsAndLocks/,/^    }$/ {count++} /^    }$/ && count > 0 {print \"AutoFillConstantDefaultsAndLocks: \"count\" lines\"; count=0}' /d/XMLEditor/GameDataEditor/GameDataEditor.App/ViewModels/MainViewModel.cs)",
+      "Bash(dotnet test *)",
+      "Bash(git commit -m ' *)"
+    ],
+    "additionalDirectories": [
+      "d:\\XMLEditor\\GameDataEditor\\GameDataEditor.App\\Views"
+    ]
+  }
+}

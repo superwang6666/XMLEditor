@@ -1,6 +1,9 @@
+<config>  
+    <OutFitStar>  
     <OutFitStar ID="17992" StarID="25001382" StarLevel="1" StarCost="6056,5" MoneyCost="102750" StarParam="1.2" SzhanliParam="1.2" StarProperty="AddDefense,200" ZhanLiUp="200" LiuGuangName="" LiuGuangName_zh="" LiuGuangIcon="" GuaDian="" LiuGuangId="" LiuGuangDes="" LiuGuangDes_zh="" OutFitLevelMax="60" />
     <OutFitStar ID="17993" StarID="25001382" StarLevel="2" StarCost="6056,30" MoneyCost="205500" StarParam="1.4" SzhanliParam="1.4" StarProperty="AddAttack,300" ZhanLiUp="300" LiuGuangName="" LiuGuangName_zh="" LiuGuangIcon="" GuaDian="" LiuGuangId="" LiuGuangDes="" LiuGuangDes_zh="" OutFitLevelMax="120" />
     <OutFitStar ID="17994" StarID="25001382" StarLevel="3" StarCost="6056,80" MoneyCost="308250" StarParam="1.6" SzhanliParam="1.6" StarProperty="MaxLifeV,4000" ZhanLiUp="400" LiuGuangName="" LiuGuangName_zh="" LiuGuangIcon="" GuaDian="" LiuGuangId="" LiuGuangDes="" LiuGuangDes_zh="" OutFitLevelMax="180" />
     <OutFitStar ID="17995" StarID="25001382" StarLevel="4" StarCost="6056,180" MoneyCost="513750" StarParam="1.8" SzhanliParam="1.8" StarProperty="AddDefense,400" ZhanLiUp="400" LiuGuangName="" LiuGuangName_zh="" LiuGuangIcon="" GuaDian="" LiuGuangId="" LiuGuangDes="" LiuGuangDes_zh="" OutFitLevelMax="240" />
     <OutFitStar ID="17996" StarID="25001382" StarLevel="5" StarCost="6056,240" MoneyCost="924750" StarParam="2" SzhanliParam="2" StarProperty="AddAttack,600" ZhanLiUp="600" LiuGuangName="" LiuGuangName_zh="" LiuGuangIcon="" GuaDian="" LiuGuangId="" LiuGuangDes="" LiuGuangDes_zh="" OutFitLevelMax="300" />
-    
+     <OutFitStar> 
+<config>    
